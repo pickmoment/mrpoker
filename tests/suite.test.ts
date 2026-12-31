@@ -10,6 +10,10 @@ import { duel } from '../src/games/originals/duel'
 import { auction } from '../src/games/originals/auction'
 import { highlow } from '../src/games/originals/highlow'
 import { baccarat } from '../src/games/originals/baccarat'
+import { vault, predator } from '../src/games/strategy/simultaneous'
+import { engine as collapse } from '../src/games/strategy/collapse/engine'
+import { engine as kingmaker } from '../src/games/strategy/kingmaker/engine'
+import { engine as market } from '../src/games/strategy/market/engine'
 import * as poker from '../src/games/poker/engine'
 import { account, freshBook } from '../src/suite/ledger'
 import { recordActivity, type Activity } from '../src/suite/activity'
@@ -24,6 +28,11 @@ const plugins: AnyPlugin[] = [
   auction,
   highlow,
   baccarat,
+  vault,
+  collapse,
+  kingmaker,
+  predator,
+  market,
   ...(['holdem', 'seven', 'badugi'] as const).map((id) => ({
     ...poker,
     id,
@@ -32,7 +41,7 @@ const plugins: AnyPlugin[] = [
     create: (n: number, r: typeof defaults) => poker.create(id, n, r),
   })),
 ].map((p) => ({ ...p, Screen: () => null, Help: () => null }))
-test('15종 링크와 관전 링크는 권한을 부여하지 않는다', () => {
+test('모든 게임의 링크와 관전 링크는 권한을 부여하지 않는다', () => {
   assert.deepEqual(plugins.map((p) => p.id).sort(), ids.slice().sort())
   for (const game of ids) {
     const code = newCode()

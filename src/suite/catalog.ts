@@ -1,5 +1,5 @@
 import type { PluginId, Rules } from './types'
-export const groups = ['전체', '포커', '카지노', '파티', '오리지널'] as const
+export const groups = ['전체', '포커', '카지노', '파티', '오리지널', '전략'] as const
 type Definition = {
   name: string
   group: number
@@ -159,6 +159,56 @@ export const catalog: Record<PluginId, Definition> = {
     description: '한발 먼저 카드를 내는 순발력 대결',
     hue: 8,
     cards: [5, 6],
+    rules: [],
+  },
+  vault: {
+    name: '네 개의 금고',
+    group: 5,
+    min: 2,
+    max: 4,
+    description: '금고의 숫자에 가장 가까운 한 장',
+    hue: 44,
+    cards: [7, 6],
+    rules: [],
+  },
+  collapse: {
+    name: '붕괴',
+    group: 5,
+    min: 2,
+    max: 5,
+    description: '탑이 무너지기 전에 탈출하세요',
+    hue: 10,
+    cards: [10, 13],
+    rules: [],
+  },
+  kingmaker: {
+    name: '킹메이커',
+    group: 5,
+    min: 3,
+    max: 6,
+    description: '정체를 숨기고 왕국을 왕좌로',
+    hue: 255,
+    cards: [0, 13],
+    rules: [],
+  },
+  predator: {
+    name: '먹이사슬',
+    group: 5,
+    min: 2,
+    max: 4,
+    description: '무늬의 상성으로 상대를 사냥하세요',
+    hue: 190,
+    cards: [13, 2],
+    rules: [],
+  },
+  market: {
+    name: '암시장',
+    group: 5,
+    min: 3,
+    max: 5,
+    description: '시세를 움직이고 매도 기회를 잡으세요',
+    hue: 149,
+    cards: [3, 12],
     rules: [],
   },
 }

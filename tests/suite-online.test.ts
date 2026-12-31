@@ -9,9 +9,15 @@ import { defaults } from '../src/suite/types'
 import { survival, type SurvivalView } from '../src/games/originals/survival'
 import { highlow, type HighLowView } from '../src/games/originals/highlow'
 import { duel } from '../src/games/originals/duel'
+import { vault, predator, type View as SecretView } from '../src/games/strategy/simultaneous'
+import { engine as market, type View as MarketView } from '../src/games/strategy/market/engine'
+import { engine as kingmaker, type View as CourtView } from '../src/games/strategy/kingmaker/engine'
+import { engine as collapse } from '../src/games/strategy/collapse/engine'
 
 const ui = { Screen: () => null, Help: () => null }
 const load: Loader = async (id) => {
+  const strategy = [vault, predator, market, kingmaker, collapse].find((p) => p.id === id)
+  if (strategy) return { ...strategy, ...ui }
   if (id === 'survival') return { ...survival, ...ui }
   if (id === 'duel') return { ...duel, ...ui }
   if (id === 'highlow')
@@ -160,6 +166,66 @@ function room(t: TestContext) {
   }
   return { enter, disconnect, verify, errors }
 }
+
+test('전략 게임 · 같은 방에서 5종 전환, 비밀 공작과 주문, 동시 공개', async (t) => {
+  const r = room(t)
+  const host = await r.enter('테이블장', 'host')
+  const b = await r.enter('참가자1')
+  const c = await r.enter('참가자2')
+  const watcher = await r.enter('관전자', 'watch')
+  const all = [host, b, c, watcher]
+  for (const id of ['vault', 'predator', 'collapse', 'kingmaker', 'market'] as const) {
+    host.change(id)
+    await until(() => all.every((p) => p.frame.game === id && !p.frame.info))
+    host.start(defaults)
+    await until(() => all.every((p) => !!p.frame.info))
+    assert.deepEqual((watcher.frame.view as { hand: unknown[] }).hand, [])
+    if (id === 'collapse') {
+      host.command({ kind: 'move', action: { type: 'gamble' } })
+      await until(() => all.every((p) => p.frame.step === 1))
+      assert.ok(!('pile' in (watcher.frame.view as object)))
+    } else if (id === 'kingmaker') {
+      host.command({ kind: 'move', action: { type: 'plot', index: 0, target: 'H' } })
+      await until(() => all.every((p) => p.frame.step === 1))
+      const court = watcher.frame.view as CourtView
+      assert.deepEqual(court.loyal, [null, null, null])
+      assert.equal(court.plots[0].card, null)
+      assert.ok((host.frame.view as CourtView).plots[0].card)
+    } else if (id === 'market') {
+      for (let step = 1; step <= 15; step++) {
+        const seat = (host.frame.view as MarketView).turn
+        all[seat].command({ kind: 'move', action: { type: 'pump', card: 0 } })
+        await until(() => all.every((p) => p.frame.step === step))
+      }
+      const order = { kind: 'move', action: { type: 'dump', card: 0 } } as const
+      b.command(order)
+      c.command(order)
+      await until(() => all.every((p) => p.frame.step === 17))
+      const view = watcher.frame.view as MarketView
+      assert.deepEqual(view.closing, [null, null, null])
+      assert.deepEqual(
+        view.accounts.flatMap((a) => a.secret),
+        [],
+      )
+      host.command(order)
+      await until(() => all.every((p) => p.frame.info?.result?.final === true))
+      assert.equal((watcher.frame.view as MarketView).revealed.length, 3)
+    } else {
+      const submit = { kind: 'move', action: { type: 'submit', index: 1, round: 1 } } as const
+      b.command(submit)
+      c.command(submit)
+      await until(() => all.every((p) => p.frame.step === 2))
+      const view = watcher.frame.view as SecretView
+      assert.deepEqual(view.submitted, [false, true, true])
+      assert.equal(view.choice, null)
+      assert.equal(view.log.length, 0)
+      host.command(submit)
+      await until(() => all.every((p) => (p.frame.view as SecretView).log.length === 1))
+      assert.deepEqual((watcher.frame.view as SecretView).log, (host.frame.view as SecretView).log)
+    }
+  }
+  r.verify()
+})
 
 test('통합 릴레이 · 대기실 좌석 전환, 게임 정원, 프로필, 관전과 퇴장', async (t) => {
   const r = room(t)

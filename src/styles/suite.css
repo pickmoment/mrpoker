@@ -1,3 +1,20 @@
+.suite-diplomacy {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.suite-diplomacy button {
+  background: #1c5047;
+  color: #afffe2;
+  font-size: 14px;
+  padding: 11px 0;
+  border-radius: 10px;
+}
+.suite-diplomacy button:nth-child(even) {
+  background: #58323c;
+  color: #ffd8da;
+}
 main.suite {
   grid-template-rows: auto minmax(0, 1fr);
 }

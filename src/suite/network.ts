@@ -216,9 +216,18 @@ export async function online(options: Options): Promise<Desk> {
     // Other seats may submit simultaneous choices against the same turn.
     const stamp = msg.match + ':' + String(msg.step)
     const simultaneous =
-      ['speed', 'survival', 'highlow', 'baccarat', 'duel', 'auction', 'bluff'].includes(
-        dealer.data.id,
-      ) ||
+      [
+        'speed',
+        'survival',
+        'highlow',
+        'baccarat',
+        'duel',
+        'auction',
+        'bluff',
+        'vault',
+        'predator',
+      ].includes(dealer.data.id) ||
+      (dealer.data.id === 'market' && dealer.info?.round === 6) ||
       (dealer.data.id === 'blackjack' &&
         (dealer.data.state as { game: { phase: string } } | null)?.game.phase === 'betting')
     const stale = msg.step !== dealer.data.step && (!simultaneous || cmd.kind === 'next')

@@ -24,6 +24,11 @@ export type PluginId =
   | 'auction'
   | 'highlow'
   | 'baccarat'
+  | 'vault'
+  | 'collapse'
+  | 'kingmaker'
+  | 'predator'
+  | 'market'
 export interface GameProps<V, A> {
   view: V
   seat: number // -1 for spectator

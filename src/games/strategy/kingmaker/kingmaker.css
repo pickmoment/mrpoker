@@ -1,0 +1,198 @@
+.km {
+  height: 100%;
+}
+.km .orig-inner {
+  width: min(86%, 960px);
+  padding: 7cqh 0;
+  gap: clamp(10px, 2cqh, 22px);
+  --size: clamp(46px, min(15cqw, 15cqh), 120px);
+}
+.km .orig-peers > div {
+  min-width: 0;
+}
+.km .orig-peers b {
+  max-width: 6em;
+}
+.km .orig-peers .km-turn {
+  padding: 1px 6px;
+  border-radius: 5px;
+  color: #123327;
+  background: #9ff5c3;
+  font-size: 11px;
+}
+.km-info,
+.km-info b,
+.km-plots,
+.km-plots span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 4px;
+}
+.km-info {
+  column-gap: 14px;
+  font-size: clamp(13px, 2.2cqh, 18px);
+  font-weight: 750;
+}
+.km-info b {
+  background: #08282bc9;
+  color: #ffe198;
+  padding: 5px 11px;
+  border-radius: 24px;
+}
+.km-realms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(5px, 1.3cqw, 16px);
+  width: min(100%, 770px);
+}
+.km-realm {
+  --cloth: #394e91;
+  --hem: #19254b;
+  --thread: #c6dcff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--thread);
+  border-radius: 9px 9px 35% 35% / 9px 9px 12% 12%;
+  padding: clamp(8px, 1.7cqh, 18px) 0;
+  background:
+    linear-gradient(90deg, #fff1, transparent 14% 86%, #fff1),
+    linear-gradient(150deg, var(--cloth), var(--hem));
+  box-shadow:
+    inset 0 3px var(--thread),
+    0 5px 8px #00151170;
+  color: #fffaf1;
+  font-size: clamp(13px, min(3.8cqw, 2.8cqh), 21px);
+  font-weight: 850;
+  text-shadow: 0 1px 3px #09182ed9;
+}
+.km-realm[data-suit='H'] {
+  --cloth: #ad3756;
+  --hem: #56162e;
+  --thread: #ffc2d2;
+}
+.km-realm[data-suit='D'] {
+  --cloth: #aa5a21;
+  --hem: #5d3115;
+  --thread: #ffdc94;
+}
+.km-realm[data-suit='C'] {
+  --cloth: #237765;
+  --hem: #0c4039;
+  --thread: #acf4cf;
+}
+.km-realm:disabled {
+  opacity: 1;
+}
+.km-realm[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    0 0 15px #ffdf7377;
+  transform: translateY(-3px);
+}
+.km-crest {
+  position: absolute;
+  z-index: -1;
+  width: 84%;
+  height: 84%;
+  opacity: 0.17;
+  stroke-width: 1.2;
+}
+.km-realm strong {
+  line-height: 1.15;
+  font-family: var(--type);
+  font-size: clamp(30px, min(8.8cqw, 7.1cqh), 66px);
+  font-weight: 1000;
+  animation: orig-in 0.25s ease-out;
+}
+.km-realm small {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  background: #0004;
+  border-radius: 6px;
+  padding: 3px 6px;
+  color: var(--thread);
+  font-size: clamp(12px, 2.1cqh, 16px);
+}
+.km-realm small svg:first-child {
+  color: #ffdd81;
+}
+.km-realm small[data-support] {
+  background: #461d26;
+  color: #ffd0cd;
+}
+.km-realm small[data-support='true'] {
+  background: #10442e;
+  color: #afffd4;
+}
+.km-swing {
+  margin-top: 5px;
+  font-size: clamp(11px, 1.9cqh, 15px);
+  animation: orig-flip 0.45s ease-out;
+}
+.km-plots span {
+  font: 750 clamp(12px, 2cqh, 15px) var(--type);
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #0d2633cc;
+  color: #ffde97;
+}
+.km-plots b {
+  color: #fff;
+  max-width: 5em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.km-prompt {
+  font-weight: 750;
+  font-size: clamp(14px, 2.6cqh, 21px);
+  min-height: 1.4em;
+  word-break: keep-all;
+}
+.km .orig-row {
+  margin-top: 1cqh;
+}
+@media (max-width: 760px), (max-height: 580px) {
+  .km .orig-inner {
+    width: 94%;
+    padding: 12px 0;
+  }
+  .km .orig-peers b {
+    max-width: 4.5em;
+  }
+  .km .orig-peers span {
+    gap: 2px;
+  }
+  .km .orig-peers .km-turn {
+    padding: 0 3px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .km .orig-inner {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 6px;
+    --size: min(8cqw, 23cqh);
+  }
+  .km .orig-peers,
+  .km-plots,
+  .km .orig-call {
+    grid-column: 1 / -1;
+  }
+  .km-realms {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+  }
+  .km .orig-note {
+    grid-column: 2;
+  }
+}

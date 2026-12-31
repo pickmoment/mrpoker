@@ -1,0 +1,191 @@
+.market-table {
+  height: 100%;
+}
+.market-table .orig-inner {
+  --size: min(14.4cqw, max(38px, 15cqh), 106px);
+  gap: clamp(9px, 2.2cqh, 18px);
+  padding-block: min(7cqh, 50px);
+}
+.market-table .orig-title {
+  font-size: clamp(15px, 2.9cqh, 24px);
+}
+.market-table .orig-peers span {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.market-board {
+  width: min(100%, 740px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(4px, 0.9cqw, 12px);
+  font: 750 clamp(12px, 2.2cqh, 17px)/1.2 var(--type);
+}
+.market-board > div {
+  --trend: #aed8d0;
+  display: grid;
+  gap: clamp(3px, 1cqh, 9px);
+  padding: clamp(6px, 1.5cqh, 14px) 0 0;
+  border-radius: 14px;
+  background: linear-gradient(#102f35, #0d2027);
+  border: 1px solid #caffed40;
+  overflow: hidden;
+  color: var(--trend);
+  box-shadow: 0 3px 8px #00151845;
+}
+.market-board [data-trend='1'] {
+  --trend: #69f4c0;
+}
+.market-board [data-trend='-1'] {
+  --trend: #ff9298;
+}
+.market-board [data-picked='true'] {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+  box-shadow: 0 0 16px #ffc31b33;
+}
+.market-board b:first-child {
+  color: #faf8e8;
+}
+.market-board strong {
+  font: 950 clamp(22px, 5cqh, 40px)/1 var(--type);
+  letter-spacing: -0.03em;
+  animation: orig-in 0.24s ease-out;
+}
+.market-board small {
+  font-size: 0.55em;
+  margin-left: 0.12em;
+}
+.market-board svg {
+  width: 86%;
+  height: clamp(18px, 5.5cqh, 46px);
+  margin: auto;
+}
+.market-board span,
+.market-board b:last-child {
+  font-size: clamp(11px, 1.9cqh, 14px);
+}
+.market-board b:last-child {
+  background: #ffffff08;
+  padding: 6px 0;
+  color: #b4cbcd;
+}
+.market-board .market-held:last-child {
+  color: #ffda7e;
+  background: #ffcf4d14;
+}
+.market-balance {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 4px;
+  width: min(100%, 520px);
+  padding: 7px 4px;
+  background: #071b21aa;
+  border-radius: 22px;
+  font: 800 clamp(12px, 2.2cqh, 17px)/1.2 var(--type);
+}
+.market-balance span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.market-balance b {
+  color: var(--gold);
+}
+.market-status {
+  display: grid;
+  gap: 4px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: clamp(15px, 2.8cqh, 22px);
+  padding-bottom: 5px;
+}
+.market-status span {
+  color: #c3e7dd;
+  font-size: clamp(12px, 2.2cqh, 16px);
+}
+.market-table .orig-buttons button {
+  flex-direction: column;
+  gap: 2px;
+  max-width: 185px;
+}
+.market-table .orig-buttons .market-pump {
+  background: linear-gradient(#58edc3, #21bb8a);
+  --edge: #128460;
+  color: #062a23;
+}
+.market-table .orig-buttons small {
+  font: 800 clamp(11px, 1.6vh, 14px)/1 var(--type);
+}
+.market-presets button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--gold);
+}
+.market-quantity {
+  font: 850 19px var(--type);
+  margin-top: 14px;
+}
+.market-quantity button {
+  background: #31494e;
+}
+.market-reveal {
+  background: #0b262dad;
+  padding: 8px;
+  border-radius: 12px;
+  width: min(100%, 600px);
+  font: 800 clamp(12px, 2.3cqh, 17px)/1.6 var(--type);
+}
+.market-reveal > div {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1.3fr 0.8fr;
+  padding: 4px 0;
+}
+.market-reveal b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-reveal > div:first-child {
+  color: var(--gold);
+}
+@media (max-width: 760px), (max-height: 580px) {
+  .market-table .orig-inner {
+    padding-block: 12px;
+  }
+  .market-board span {
+    font-size: 11px;
+    letter-spacing: -0.045em;
+  }
+  .market-board > div {
+    border-radius: 10px;
+  }
+  .market-table .orig-peers > div {
+    gap: 4px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .market-table .orig-inner {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    justify-items: center;
+    align-content: center;
+    padding-block: 6px;
+    gap: 7px;
+    --size: min(6.6cqw, 17cqh);
+  }
+  .market-table .orig-title {
+    display: none;
+  }
+  .market-table .orig-peers {
+    grid-column: 1/-1;
+  }
+  .market-board {
+    grid-row: 2/5;
+  }
+  .market-reveal {
+    grid-row: 2/5;
+  }
+  .market-status {
+    padding: 0;
+  }
+}

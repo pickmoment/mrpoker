@@ -332,6 +332,23 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close, t
               </button>
             ))}
           </div>
+          {id === 'kingmaker' && entry && (
+            <div className="suite-diplomacy">
+              {['♠ 제국', '♥ 성국', '♦ 공화국', '♣ 연방'].map((realm) =>
+                ['지원', '공격'].map((intent) => (
+                  <button
+                    key={realm + intent}
+                    onClick={() => {
+                      api.emote(realm + ' ' + intent + '해요!')
+                      dismiss()
+                    }}
+                  >
+                    {realm} {intent}
+                  </button>
+                )),
+              )}
+            </div>
+          )}
           <button
             className="secondary"
             onClick={() => {

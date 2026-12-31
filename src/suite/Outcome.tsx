@@ -5,6 +5,7 @@ import { Confetti } from '../match/Confetti'
 import { Dialog } from '../ui/Dialog'
 import { isAllIn, type Game } from '../game'
 import type { Frame } from './desk'
+import type { View as SecretView } from '../games/strategy/simultaneous'
 import {
   chipGames,
   eliminated,
@@ -49,6 +50,15 @@ function cue(f: Frame, first: boolean) {
     return
   }
   if (['holdem', 'seven', 'badugi', 'auction', 'duel', 'survival'].includes(game)) return
+  if (game === 'vault' || game === 'predator') {
+    const v = view as SecretView
+    audio.play(v.revealing ? 'flip' : v.submitted.some(Boolean) ? 'check' : 'deal')
+    return
+  }
+  if (game === 'market' && /매수|매도/.test(f.info!.label)) {
+    audio.play('chips')
+    return
+  }
   if (game === 'indian') {
     const g = (view as { game: Game }).game
     const k = g.last?.action.type
@@ -87,6 +97,9 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
   const watching = seat < 0
   const out = eliminated(frame, seat)
   const id = keyOf(frame)
+  // These games settle only once, after several numbered rounds.
+  const secret = game === 'vault' || game === 'predator'
+  const clipId = secret || game === 'market' ? frame.match + '-' + seat : id
   const trail = useRef<{ id: string; steps: Step[] }>({ id: '', steps: [] })
   const [summary, save] = useState<Summary>()
   const [celebrate, show] = useState(false)
@@ -94,14 +107,17 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
   const revealRef = useRef(reveal)
   revealRef.current = reveal
   useEffect(() => {
-    const first = trail.current.id !== id
+    const first = trail.current.id !== clipId
     if (first) {
-      trail.current = { id, steps: [] }
+      trail.current = { id: clipId, steps: [] }
       show(false)
       save(undefined)
     }
     const steps = trail.current.steps
-    steps.push({ view: frame.view, label: info!.label })
+    // Keep the deal and reveal for every exchange, skipping intermediate ready checks.
+    const choice = secret ? (frame.view as SecretView) : undefined
+    if (first || !choice || choice.revealing || !choice.submitted.some(Boolean))
+      steps.push({ view: frame.view, label: info!.label })
     if (steps.length > 45) steps.splice(1, 1)
     if (!result) {
       cue(frame, first)
@@ -120,7 +136,10 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
       audio.play(v)
       show(v === 'win')
     }, 380)
-    const modal = setTimeout(() => revealRef.current(), 1850)
+    const modal = setTimeout(
+      () => revealRef.current(),
+      secret || game === 'market' || game === 'kingmaker' ? 3400 : 1850,
+    )
     return () => {
       clearTimeout(win)
       clearTimeout(modal)
@@ -183,7 +202,7 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
                           : '파산'
                         : ['survival', 'bomb'].includes(game)
                           ? '생명 ' + points
-                          : points + '점'}
+                          : points + (game === 'market' ? 'G' : '점')}
                   </b>
                 </div>
               )

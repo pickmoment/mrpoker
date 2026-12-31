@@ -1,0 +1,130 @@
+.cl-game {
+  height: 100%;
+}
+.cl-game .orig-inner {
+  padding: 6cqh 0;
+  gap: clamp(8px, 1.65cqh, 22px);
+  --size: min(15.6cqw, 14.5cqh, 134px);
+}
+.cl-game .orig-title {
+  font-size: clamp(13px, 3.2cqh, 25px);
+}
+.cl-game .orig-peers > div:has(.cl-turn) {
+  background: #134d45;
+  box-shadow:
+    0 0 0 2px #a9ffde,
+    0 0 18px #9effd475;
+}
+.cl-game .orig-peers span {
+  gap: 2px;
+}
+.cl-game .orig-peers span svg {
+  color: #9df4ff;
+}
+.cl-game .orig-peers span .lucide-lock-keyhole {
+  color: #ff9689;
+}
+.cl-board {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4cqw, 54px);
+  text-align: left;
+  font-size: clamp(14px, 2.6cqh, 19px);
+}
+.cl-board span {
+  font-weight: 700;
+  color: #cbedda;
+}
+.cl-tower {
+  height: clamp(92px, 22cqh, 226px);
+  filter: drop-shadow(0 8px 9px #06201866);
+}
+.cl-tower g {
+  transition: opacity 0.3s;
+}
+.cl-level {
+  font: 850 1.4em var(--type);
+  color: #c1dfcf;
+}
+.cl-level strong {
+  font: 1000 2.3em/1.12 var(--type);
+  color: #ffdd7c;
+}
+.cl-level[data-risk='true'] strong {
+  color: #ff9b7b;
+}
+.cl-bust .cl-tower g[opacity] {
+  animation: cl-fall 0.6s ease-in forwards;
+}
+.cl-bust .cl-tower g:nth-child(odd) {
+  --cl-direction: -1;
+}
+@keyframes cl-fall {
+  to {
+    translate: calc(var(--cl-direction, 1) * 25px) 36px;
+    opacity: 0;
+  }
+}
+.cl-log,
+.cl-preview {
+  max-width: 100%;
+  border-radius: 1.5em;
+  font: 800 clamp(13px, 2.35cqh, 18px)/1.4 var(--type);
+  color: #feecae;
+  background: #06292ac9;
+  padding: 0.34em 0.96em;
+  word-break: keep-all;
+}
+.cl-log {
+  color: #e1fff2;
+  background: #163a3396;
+}
+.cl-preview {
+  margin-top: 5px;
+}
+.cl-warning {
+  background: #982634;
+  color: white;
+}
+.cl-game .orig-row {
+  padding-top: 1.5cqh;
+}
+.cl-game .cl-gamble {
+  flex-direction: column;
+  gap: 0;
+}
+.cl-gamble span {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.cl-gamble small {
+  color: #ffeaaf;
+  font: 750 clamp(10px, 1.8vh, 14px) var(--type);
+}
+@media (max-width: 760px), (max-height: 580px) {
+  .cl-game .orig-inner {
+    padding: 12px 0;
+  }
+  .cl-game .orig-buttons button {
+    font-size: 14px;
+  }
+}
+@container (height < 510px) {
+  .cl-game .orig-inner {
+    padding: 7px 0;
+    gap: 7px;
+    --size: min(14cqw, max(42px, 13cqh));
+  }
+  .cl-game .orig-title,
+  .cl-game .orig-note {
+    display: none;
+  }
+  .cl-tower {
+    height: 78px;
+  }
+  .cl-level strong {
+    font-size: 1.5em;
+  }
+}

@@ -31,6 +31,11 @@ function describe(frame: Frame, previous?: Frame): Activity['events'] {
     return events
   }
   if (result) return [{ text: result.detail }]
+  if (game === 'vault' || game === 'predator') return [{ text: label }]
+  if (game === 'kingmaker' || game === 'collapse' || game === 'market') {
+    const { lastActor } = view as { lastActor: number }
+    return [lastActor < 0 ? { text: label } : { seat: lastActor, text: label }]
+  }
   if (game === 'indian') {
     const { game: g } = view as IndianView
     return [{ seat: g.last?.seat, text: label }]

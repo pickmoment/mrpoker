@@ -1,6 +1,11 @@
 import { useState, type CSSProperties } from 'react'
 import {
   Bomb,
+  Vault,
+  Castle,
+  PawPrint,
+  TrendingUp,
+  BrickWall,
   ChartNoAxesCombined,
   Crown,
   Drama,
@@ -34,6 +39,11 @@ const emblems = {
   auction: <Gavel />,
   bigtwo: <Crown />,
   speed: <Zap />,
+  vault: <Vault />,
+  collapse: <BrickWall />,
+  kingmaker: <Castle />,
+  predator: <PawPrint />,
+  market: <TrendingUp />,
   indian: null,
   holdem: null,
 }
