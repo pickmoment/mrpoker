@@ -1,0 +1,8 @@
+node_modules
+dist
+release/*.zip
+.env*
+!.env.example
+.vite
+.qa/
+*.log

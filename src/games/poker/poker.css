@@ -1,0 +1,535 @@
+.pk-shell {
+  height: 100%;
+  min-height: 480px;
+  display: grid;
+  grid-template-rows: minmax(380px, 1fr) auto;
+  font-family: var(--type);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+}
+.pk-layout {
+  position: absolute;
+  inset: 2.5% 1%;
+  display: grid;
+  grid-template-rows: 28% 39% 33%;
+  justify-items: center;
+  align-items: center;
+  font-size: clamp(12px, min(2.4cqh, 2.1cqw), 19px);
+}
+.pk-surface .rail {
+  border-radius: min(30cqw, 37cqh);
+}
+.pk-surface .inlay {
+  border-radius: inherit;
+}
+.pk-seats,
+.pk-seat,
+.pk-middle,
+.pk-self,
+.pk-detail,
+.pk-myinfo,
+.pk-hand,
+.pk-stage,
+.pk-pot,
+.pk-range,
+.pk-buttons,
+.pk-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.pk-seats {
+  gap: min(3cqw, 46px);
+  width: 100%;
+}
+.pk-seat,
+.pk-self,
+.pk-middle,
+.pk-detail {
+  flex-direction: column;
+  gap: 1cqh;
+}
+.pk-seat {
+  min-width: 0;
+  flex: 0 1 min(24cqw, 260px);
+  gap: 0.7cqh;
+  --card: min(8.25cqh, 8cqw, 76px);
+  position: relative;
+}
+.pk-person {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  width: max-content;
+  max-width: 100%;
+  background: linear-gradient(#293e42, #0a191f);
+  border-radius: 60px;
+  border: 2px solid #556468;
+  box-shadow: 0 4px 10px #0005;
+  padding: 0.09em 0.9em 0.09em 0.15em;
+  text-align: left;
+  font-weight: 800;
+}
+.pk-person img {
+  width: 2.6em;
+  height: 2.6em;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #869592;
+}
+.pk-person > span {
+  display: grid;
+  min-width: 0;
+}
+.pk-person > span > span,
+.pk-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.pk-person b {
+  display: flex;
+  align-items: center;
+  color: var(--gold);
+  font-weight: 950;
+  gap: 0.2em;
+}
+.pk-person b svg {
+  width: 1em;
+  height: 1em;
+}
+.pk-person small {
+  position: absolute;
+  top: -0.45em;
+  right: -0.35em;
+  color: #11201d;
+  background: #fff3cd;
+  border-radius: 2em;
+  font: 1000 0.7em/1.3 var(--type);
+  padding: 0 0.45em;
+  box-shadow: 0 2px 5px #0007;
+}
+.pk-lit.pk-person,
+.pk-best,
+.pk-win .pk-face {
+  border-color: var(--gold);
+  box-shadow:
+    0 0 0 2px #ffc943,
+    0 0 20px #ffdb4980;
+}
+.pk-status,
+.pk-mybet strong {
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 3px #00110f88;
+}
+.pk-lit.pk-status,
+.pk-mybet .pk-lit,
+.pk-win strong,
+.pk-rank {
+  color: var(--gold);
+  text-shadow: 0 1px 3px #0007;
+}
+.pk-status {
+  background: #04292299;
+  padding: 0.2em 0.75em;
+  border-radius: 24px;
+  font-size: 0.9em;
+  animation: pk-pop 0.25s ease-out;
+}
+.pk-status.pk-lit {
+  background: #191e17;
+  border: 1px solid #ffcf4999;
+}
+.pk-hand {
+  gap: calc(var(--card) * 0.08);
+  min-height: calc(var(--card) * 1.4);
+}
+.pk-face,
+.pk-space {
+  position: relative;
+  flex: none;
+  display: block;
+  width: var(--card);
+  aspect-ratio: 5/7;
+  background: linear-gradient(120deg, #fffffe, #fffaeb);
+  border-radius: 9% / 6.4%;
+  box-shadow:
+    0 2px #c6c3ae,
+    0 4px 9px #00181377;
+}
+.pk-face {
+  animation: pk-deal 0.35s cubic-bezier(0.1, 0.84, 0.3, 1.12) both;
+}
+.pk-face.pk-best {
+  outline: 2px solid #ffe062;
+  outline-offset: 1px;
+}
+.pk-face .bj-card,
+.pk-face .card-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.pk-space {
+  background: #04291c2e;
+  border: 2px solid #caecd242;
+  box-shadow: inset 0 3px 9px #03211d44;
+}
+.pk-face:nth-child(2) {
+  animation-delay: 55ms;
+}
+.pk-face:nth-child(3) {
+  animation-delay: 105ms;
+}
+.pk-face:nth-child(4) {
+  animation-delay: 155ms;
+}
+.pk-face:nth-child(5) {
+  animation-delay: 205ms;
+}
+.pk-seat .pk-hand,
+.pk-seven .pk-hand,
+.pk-detail .pk-hand {
+  gap: 0;
+}
+.pk-seat .pk-face + .pk-face,
+.pk-detail .pk-face + .pk-face,
+.pk-seven .pk-face + .pk-face {
+  margin-left: calc(var(--card) * -0.46);
+}
+.pk-seven .pk-seat .pk-face + .pk-face {
+  margin-left: calc(var(--card) * -0.67);
+}
+.pk-seven .pk-seat {
+  --card: min(8.4cqh, 7cqw, 75px);
+}
+.pk-badugi .pk-seat {
+  --card: min(8.4cqh, 7.7cqw, 75px);
+}
+.pk-folded .pk-hand,
+.pk-folded .pk-person {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
+.pk-middle {
+  position: relative;
+  gap: 0.85cqh;
+  color: #ffedac;
+}
+.pk-stage {
+  gap: 1em;
+  text-shadow: 0 2px 6px #032523aa;
+}
+.pk-stage span {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ccebdc;
+}
+.pk-stage b {
+  font-weight: 1000;
+  font-size: 1.16em;
+  animation: pk-pop 0.3s ease-out;
+}
+.pk-pot {
+  gap: 0.5em;
+}
+.pk-pot span {
+  font-weight: 1000;
+  font-size: clamp(22px, 5.4cqh, 52px);
+  color: var(--gold);
+  text-shadow:
+    0 3px #004336,
+    0 5px 6px #00191466;
+  animation: pk-pop 0.35s ease-out;
+}
+.pk-pot .chips {
+  width: min(16cqh, 25cqw, 155px);
+}
+.pk-holdem .pk-pot .chips {
+  width: min(9.7cqh, 18cqw, 114px);
+}
+.pk-pot small {
+  font-weight: 750;
+  color: #d4eee0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pk-board {
+  --card: min(13.4cqh, 16.5cqw, 125px);
+}
+.pk-flare {
+  position: absolute;
+  top: 24%;
+  left: calc(100% + 1em);
+  white-space: nowrap;
+  font: 1000 italic 1.5em/1 var(--type);
+  color: #fff08a;
+  text-shadow:
+    0 3px #bd2600,
+    0 0 16px #ff4600;
+  animation: pk-pulse 0.68s ease-in-out alternate infinite;
+}
+.pk-self {
+  --card: min(13cqh, 20cqw, 130px);
+}
+.pk-self .pk-person {
+  max-width: min(52cqw, 260px);
+}
+.pk-rank {
+  font-size: 1.13em;
+  font-weight: 950;
+  animation: pk-pop 0.35s ease-out;
+}
+.pk-myinfo {
+  gap: 1em;
+}
+.pk-mybet {
+  display: grid;
+  gap: 0.22em;
+}
+.pk-mybet small {
+  font-weight: 700;
+  color: #c5eadd;
+}
+.pk-mybet .pk-low {
+  color: #ffbaa5;
+}
+.pk-pick {
+  position: relative;
+}
+.pk-pick[aria-pressed='true'] {
+  transform: translateY(-10%);
+  z-index: 1;
+}
+.pk-pick[aria-pressed='true']::after {
+  content: '교환';
+  position: absolute;
+  bottom: 6%;
+  background: #a22130;
+  color: #fff2cd;
+  padding: 0.25em 0.55em;
+  border-radius: 20px;
+  font-size: 0.85em;
+}
+.pk-pick[aria-pressed='true'] .pk-face {
+  outline: 3px solid #ff6a65;
+}
+.pk-peel {
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  z-index: 2;
+}
+.pk-peel > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 -2px 10px #0007;
+}
+.pk-peel strong {
+  position: absolute;
+  left: 7%;
+  right: 7%;
+  bottom: 8%;
+  border-radius: 24px;
+  background: #ffdf75;
+  padding: 0.28em 0;
+  color: #2d1d05;
+  box-shadow: 0 0 12px #f2cc35b3;
+}
+.pk-controls {
+  background: linear-gradient(#183133, #102025);
+  border-top: 1px solid #ffffff1c;
+  flex-direction: column;
+  gap: 7px;
+  padding: 6px 12px 10px;
+  min-height: 100px;
+}
+.pk-controls > strong {
+  font-weight: 800;
+  color: #d4eade;
+  font-size: clamp(14px, 2vw, 19px);
+}
+.pk-buttons,
+.pk-range {
+  width: min(100%, 620px);
+  gap: 10px;
+}
+.pk-range {
+  height: 30px;
+}
+.pk-range button {
+  background: #ffffff13;
+  border-radius: 8px;
+  min-width: 3.3em;
+  padding: 0.38em 0.52em;
+  font-size: 14px;
+  color: #fff0c8;
+}
+.pk-range input {
+  min-width: 0;
+  flex: 1;
+  color: var(--gold);
+  accent-color: var(--gold);
+}
+.pk-buttons button {
+  flex: 1;
+  border-radius: 14px;
+  box-shadow:
+    0 4px var(--pk-shadow),
+    inset 0 2px #ffffff5c;
+  height: clamp(44px, 5.8vh, 64px);
+  font-weight: 900;
+  font-size: clamp(15px, 2.15vw, 21px);
+  letter-spacing: -0.025em;
+}
+.pk-buttons .pk-fold {
+  background: linear-gradient(#51616d, #344352);
+  --pk-shadow: #1c252b;
+}
+.pk-buttons .pk-check {
+  background: linear-gradient(#34c396, #078064);
+  --pk-shadow: #045041;
+}
+.pk-buttons .pk-submit {
+  background: linear-gradient(#ffe578, #ffbd2e);
+  --pk-shadow: #a66214;
+  color: #251905;
+}
+.pk-buttons .pk-allin {
+  background: linear-gradient(#ff7553, #ce2830);
+  --pk-shadow: #8f1721;
+}
+.pk-detail {
+  --card: min(19vw, 80px);
+  padding: 1.35rem 0;
+  gap: 1.15rem;
+}
+.pk-detail strong,
+.pk-ledger strong {
+  color: var(--gold);
+}
+.pk-ledger {
+  display: grid;
+  gap: 0.65em;
+}
+.pk-ledger div {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 0.5em;
+  text-align: right;
+}
+.pk-ledger div span:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@keyframes pk-pop {
+  from {
+    transform: scale(0.82);
+  }
+  60% {
+    transform: scale(1.07);
+  }
+}
+@keyframes pk-deal {
+  from {
+    transform: perspective(660px) translateY(-30%) rotate(-12deg) rotateY(80deg);
+    opacity: 0;
+  }
+}
+@keyframes pk-pulse {
+  to {
+    transform: scale(1.1);
+    filter: brightness(1.28);
+  }
+}
+@container (width < 780px) {
+  .pk-seats {
+    gap: 1.25cqw;
+  }
+  .pk-seat {
+    flex-basis: 36cqw;
+  }
+  .pk-seat .pk-person {
+    font-size: clamp(10px, 2.5cqw, 13px);
+  }
+  .pk-seats:has(.pk-seat:nth-child(4)) .pk-person {
+    padding-right: 0.5em;
+    gap: 0.2em;
+  }
+  .pk-seats:has(.pk-seat:nth-child(4)) .pk-person img {
+    width: 2em;
+    height: 2em;
+  }
+  .pk-seats:has(.pk-seat:nth-child(5)) .pk-person img {
+    display: none;
+  }
+  .pk-seats:has(.pk-seat:nth-child(5)) .pk-person {
+    padding: 0.4em 0.75em;
+    border-radius: 12px;
+  }
+  .pk-seat .pk-person small {
+    top: -0.85em;
+    font-size: 0.8em;
+  }
+  .pk-flare {
+    left: auto;
+    top: -1.6em;
+    right: auto;
+    font-size: 1em;
+  }
+  .pk-middle {
+    gap: 1.4cqh;
+  }
+  .pk-status {
+    padding: 0.3em 0.45em;
+  }
+  .pk-badugi .pk-seat,
+  .pk-seven .pk-seat {
+    --card: min(8.3cqh, 7.4cqw);
+  }
+}
+@container (height < 485px) {
+  .pk-layout {
+    inset: 2% 1%;
+    font-size: 12px;
+  }
+  .pk-self {
+    --card: min(11.5cqh, 20cqw);
+  }
+  .pk-person {
+    font-size: 11px;
+  }
+  .pk-seat {
+    --card: min(7.6cqh, 8cqw);
+  }
+  .pk-middle,
+  .pk-self {
+    gap: 0.7cqh;
+  }
+  .pk-board {
+    --card: min(12.5cqh, 16cqw);
+  }
+}
+@media (max-width: 480px) {
+  .pk-controls {
+    padding-inline: 8px;
+  }
+  .pk-buttons,
+  .pk-range {
+    gap: 6px;
+  }
+  .pk-range button {
+    font-size: 13px;
+    min-width: 2.8em;
+  }
+  .pk-buttons .pk-submit,
+  .pk-buttons .pk-allin {
+    flex: 1.3;
+  }
+}
