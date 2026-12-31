@@ -2,14 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engine, type State } from '../src/games/strategy/bridge/engine'
 import {
+  cardTracker,
+  partnerNote,
+  preview,
+  trickReason,
+  trumpName,
+} from '../src/games/strategy/bridge/analysis'
+import {
   after,
   controller,
   legalCards,
   partner,
   score,
+  scoreParts,
+  target,
   winningIndex,
 } from '../src/games/strategy/bridge/rules'
 import { defaults } from '../src/suite/types'
+import { recommend } from '../src/games/strategy/bridge/guide'
 import { Host, fresh } from '../src/suite/desk'
 import { account, freshBook } from '../src/suite/ledger'
 
@@ -75,6 +85,40 @@ test('브릿지 · 첫 카드 이후에만 더미 공개, 선언자만 대리 �
   assert.equal(winningIndex([0, 25, 38, 51], 4), 0)
   assert.equal(winningIndex([1, 25, 12, 51], 4), 2)
 })
+test('브릿지 · 모든 선언자와 좌석에서 첫 카드 전에는 본인만, 이후에는 더미만 추가 공개', () => {
+  for (const passes of [0, 1, 2, 3]) {
+    let s = deal()
+    const verify = () => {
+      const open = s.history.length > 0 || s.table.length > 0
+      const dummy = partner(s.declarer)
+      for (const seat of [-1, 0, 1, 2, 3]) {
+        const view = engine.project(s, seat)
+        const expected = s.hands.map((hand, i) => (i === seat || (open && i === dummy) ? hand : []))
+        assert.deepEqual(view.hands, expected)
+        assert.equal('botAt' in view, false)
+        // Changing the order of every unseen card must leave all displayed information unchanged.
+        const alternate = {
+          ...s,
+          hands: s.hands.map((hand, i) => (expected[i].length ? hand : [...hand].reverse())),
+        }
+        assert.deepEqual(engine.project(alternate, seat), view)
+        if (seat >= 0 && controller(s) === seat) {
+          assert.deepEqual(recommend(view, view.hands[s.turn]).action, engine.bot(alternate, seat))
+        }
+      }
+    }
+    for (const bid of [...Array(passes).fill(0), 4, 0, 0, 0]) {
+      verify()
+      s = call(s, bid)
+    }
+    for (let step = 0; step < 52; step++) {
+      verify()
+      const seat = controller(s)
+      s = engine.move(s, seat, engine.bot(s, seat)!)
+    }
+    verify()
+  }
+})
 test('브릿지 · 연습 중 AI가 선언하면 두 패를 직접 진행, 온라인에서는 더미가 조작 불가', () => {
   for (const training of [true, false]) {
     const s = call(deal(training), 0, 0, 4, 0, 0, 0)
@@ -99,6 +143,90 @@ test('브릿지 · 듀플리케이트 점수, 게임·슬램 보너스 및 취�
   assert.equal(score(19, 1, true, 8), -200)
   assert.equal(score(19, 2, false, 6), -800)
   assert.equal(score(19, 4, true, 7), -1600)
+})
+test('브릿지 · 비딩 미리보기는 계약 팀과 배수, 취약 여부를 반영한다', () => {
+  const s = { ...deal(), vulnerable: [false, true] }
+  assert.deepEqual(preview(s, 19), {
+    bid: 19,
+    side: 0,
+    mult: 1,
+    vul: false,
+    goal: 10,
+    made: 420,
+    down: 50,
+  })
+  const first = call(s, 19)
+  assert.deepEqual(preview(first, -1), {
+    bid: 19,
+    side: 0,
+    mult: 2,
+    vul: false,
+    goal: 10,
+    made: 590,
+    down: 100,
+  })
+  assert.deepEqual(preview(first, 20), {
+    bid: 20,
+    side: 1,
+    mult: 1,
+    vul: true,
+    goal: 10,
+    made: 630,
+    down: 100,
+  })
+  assert.equal(preview(call(first, -1), -2).down, 200)
+  assert.equal(preview(call(first, -1), 20).mult, 1)
+  assert.match(partnerNote(first, 1), /4♠.*10트릭/)
+  assert.equal(partnerNote(first, -1), '')
+  assert.equal(trumpName(15), '으뜸패 없음')
+})
+test('브릿지 · 결산 항목별 점수와 미리보기의 실제 득점 일치', () => {
+  assert.deepEqual(
+    scoreParts(3, 1, false, 8).map((p) => p.points),
+    [30, 30, 50],
+  )
+  assert.deepEqual(
+    scoreParts(19, 2, false, 6).map((p) => p.points),
+    [-100, -400, -300],
+  )
+  const start = deal()
+  for (const vulnerable of [false, true]) {
+    const s = { ...start, vulnerable: [vulnerable, vulnerable] }
+    for (let bid = 1; bid <= 35; bid++) {
+      for (const mult of [1, 2, 4]) {
+        const before = mult === 1 ? s : mult === 2 ? call(s, bid) : call(s, bid, -1)
+        const chosen = mult === 1 ? bid : mult === 2 ? -1 : -2
+        const p = preview(before, chosen)
+        const played = call(before, chosen, 0, 0, 0)
+        for (const made of [true, false]) {
+          const took = target(bid) - (made ? 0 : 1)
+          const result = engine.info({ ...played, phase: 'done', tricks: [took, 13 - took] }).result!
+          assert.equal(result.scores[made ? 0 : 2], made ? p.made : p.down)
+        }
+      }
+    }
+  }
+})
+test('브릿지 · 공개된 카드만 추적하고 으뜸패, 첫 무늬, NT 승리 이유를 구분한다', () => {
+  const s = call(deal(), 4, 0, 0, 0)
+  const played = engine.move(s, s.turn, engine.bot(s, s.turn)!)
+  for (const seat of [-1, 0, 1, 2, 3]) {
+    const stats = cardTracker(engine.project(played, seat))
+    assert.equal(
+      stats.reduce((sum, row) => sum + row.left, 0),
+      51,
+    )
+    assert.deepEqual([...stats[0].played], played.table)
+  }
+  const cards = [12, 39, 11, 10]
+  assert.match(trickReason(cards, 3), /으뜸패 ♠2 > ♣A/)
+  assert.match(trickReason(cards, 4), /첫 무늬 ♣ 중 ♣A/)
+  assert.match(trickReason([12, 39, 40, 41], 3), /으뜸패 중 ♠4/)
+  const tracker = cardTracker({ history: [{ cards, lead: 0, winner: 2 }], table: [13, 14] })
+  assert.deepEqual(
+    tracker.map((t) => t.left),
+    [12, 13, 11, 10],
+  )
 })
 for (const count of [2, 3, 4])
   test('브릿지 · ' + count + '인 방의 AI 진행, 팀 전적과 재대결', () => {

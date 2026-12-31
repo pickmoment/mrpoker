@@ -302,6 +302,7 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close, t
           </div>
           <Outcome
             frame={frame}
+            details={result && plugin.ResultDetails && <plugin.ResultDetails view={frame.view} />}
             online={!!entry}
             shown={panel === 'summary'}
             reveal={() => open((prev) => prev ?? 'summary')}

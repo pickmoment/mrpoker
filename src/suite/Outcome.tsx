@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Crown, Flame, ShieldOff } from 'lucide-react'
 import { audio } from '../audio'
 import { Confetti } from '../match/Confetti'
@@ -20,6 +20,7 @@ import {
 
 interface Props {
   frame: Frame
+  details?: ReactNode
   online: boolean
   shown: boolean
   reveal: () => void
@@ -92,7 +93,17 @@ function cue(f: Frame, first: boolean) {
     else audio.play(v.turn === seat ? 'notify' : 'deal')
   }
 }
-export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, change }: Props) {
+export function Outcome({
+  frame,
+  details,
+  online,
+  shown,
+  reveal,
+  dismiss,
+  advance,
+  exit,
+  change,
+}: Props) {
   const { seat, game, info, players, ready } = frame
   const result = info?.result
   const watching = seat < 0
@@ -182,6 +193,7 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
             </strong>
           </div>
           <p className="suite-detail">{result.detail}</p>
+          {details}
           <div className="placements">
             {players.map((p, i) => {
               const points = result.scores[i],

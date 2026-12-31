@@ -195,6 +195,14 @@ test('브릿지 릴레이 · 2인 협동, 4인 팀전, 더미와 관전, 재대�
   for (let step = 0; step < 52; step++) {
     const pub = watcher.frame.view as BridgeView
     const seat = controller(pub)
+    for (const player of players) {
+      const frame = player.frame
+      const visible = (frame.view as BridgeView).hands
+      visible.forEach((hand, i) => {
+        if (i === frame.seat) return
+        assert.deepEqual(hand, step > 0 && i === partner(pub.declarer) ? pub.hands[i] : [])
+      })
+    }
     const view = players[seat].frame.view as BridgeView
     for (let i = 0; i < 4; i++)
       if (!step || i !== partner(pub.declarer)) assert.deepEqual(pub.hands[i], [])

@@ -70,22 +70,37 @@ export function winningIndex(cards: number[], trump: number) {
 }
 
 // Duplicate bridge score from the declaring side. A negative score goes to the defenders.
-export function score(bid: number, mult: number, vul: boolean, tricks: number) {
+export function scoreParts(bid: number, mult: number, vul: boolean, tricks: number) {
   const extra = tricks - target(bid)
+  const parts: { label: string; points: number }[] = []
   if (extra < 0) {
-    if (mult === 1) return extra * (vul ? 100 : 50)
     const down = -extra
-    const penalty = vul
-      ? down * 300 - 100
-      : 100 + Math.min(2, down - 1) * 200 + Math.max(0, down - 3) * 300
-    return -penalty * (mult / 2)
+    function penalty(n: number, rate: number) {
+      if (n > 0) parts.push({ label: '미달 ' + n + '트릭 × ' + rate, points: -n * rate })
+    }
+    if (mult === 1) penalty(down, vul ? 100 : 50)
+    else {
+      const scale = mult / 2
+      penalty(1, (vul ? 200 : 100) * scale)
+      if (!vul) penalty(Math.min(2, down - 1), 200 * scale)
+      penalty(down - (vul ? 1 : 3), 300 * scale)
+    }
+    return parts
   }
   const unit = strain(bid) < 2 ? 20 : 30
   const base = (level(bid) * unit + (strain(bid) === 4 ? 10 : 0)) * mult
   const bonus = base >= 100 ? (vul ? 500 : 300) : 50
   const slam = level(bid) === 7 ? (vul ? 1500 : 1000) : level(bid) === 6 ? (vul ? 750 : 500) : 0
   const over = extra * (mult === 1 ? unit : mult * (vul ? 100 : 50))
-  return base + bonus + slam + over + (mult === 1 ? 0 : mult * 25)
+  parts.push({ label: '계약 기본 점수' + (mult > 1 ? ' × ' + mult : ''), points: base })
+  if (over) parts.push({ label: '추가 ' + extra + '트릭', points: over })
+  parts.push({ label: base >= 100 ? '게임 보너스' : '부분 계약 보너스', points: bonus })
+  if (slam) parts.push({ label: level(bid) === 7 ? '그랜드 슬램' : '스몰 슬램', points: slam })
+  if (mult > 1) parts.push({ label: mult === 2 ? '더블 보너스' : '리더블 보너스', points: mult * 25 })
+  return parts
+}
+export function score(bid: number, mult: number, vul: boolean, tricks: number) {
+  return scoreParts(bid, mult, vul, tricks).reduce((sum, p) => sum + p.points, 0)
 }
 export function info(v: Table): RoundInfo {
   const round = 1,

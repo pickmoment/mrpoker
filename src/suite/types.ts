@@ -65,5 +65,6 @@ export interface Plugin<S, V, A> {
   tick?: (state: S, now: number) => S // host polls every ~250ms, return SAME reference when unchanged; use Date.now() in create/move
   Screen: ComponentType<GameProps<V, A>>
   Help: ComponentType
+  ResultDetails?: ComponentType<{ view: V }>
 }
 export type AnyPlugin = Plugin<any, any, any>

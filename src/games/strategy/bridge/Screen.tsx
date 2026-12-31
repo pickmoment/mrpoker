@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { History, Lightbulb } from 'lucide-react'
+import { History, Lightbulb, Crown, GraduationCap } from 'lucide-react'
 import { portraits } from '../../../profile/images'
-import { Dialog } from '../../../ui/Dialog'
 import type { GameProps } from '../../../suite/types'
 import { CardFace } from '../../blackjack/ui/Deck'
 import type { View } from './engine'
-import { points, recommend, type Action } from './guide'
+import { recommend, type Action } from './guide'
+import { CallTable, HandStats, HistoryPanel, Tracker, Tutorial } from './Insights'
+import { partnerNote, preview, trickReason, trumpName } from './analysis'
 import {
   after,
   canCall,
@@ -25,22 +26,28 @@ import {
   target,
   team,
   teamName,
+  winningIndex,
+  strain,
 } from './rules'
 
 type Props = GameProps<View, Action>
 
 function Bidding({ view: v, send, active }: Props & { active: boolean }) {
-  const [selected, choose] = useState(Math.min(7, level(v.bid + 1)))
+  const [choice, choose] = useState(Math.min(35, v.bid + 1))
+  const selected = level(choice > 0 ? choice : v.bid)
+  const valid = active && canCall(v, choice)
   const call = (bid: number) => send({ type: 'call', bid })
+  const p = preview(v, choice)
+  const label = callName(choice)
   return (
     <div className="br-auction">
       <div>
         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
           <button
             key={n}
-            aria-pressed={n === selected}
+            aria-pressed={selected === n && choice > 0}
             disabled={!active || n * 5 <= v.bid}
-            onClick={() => choose(n)}
+            onClick={() => choose(Math.max(v.bid + 1, (n - 1) * 5 + strain(p.bid) + 1))}
           >
             {n}
           </button>
@@ -53,7 +60,12 @@ function Bidding({ view: v, send, active }: Props & { active: boolean }) {
         {suits.map((s, i) => {
           const bid = (selected - 1) * 5 + i + 1
           return (
-            <button key={s} disabled={!active || !canCall(v, bid)} onClick={() => call(bid)}>
+            <button
+              key={s}
+              aria-pressed={choice === bid}
+              disabled={!active || !canCall(v, bid)}
+              onClick={() => choose(bid)}
+            >
               {selected}
               <span data-red={i === 1 || i === 2}>{s}</span>
             </button>
@@ -62,51 +74,122 @@ function Bidding({ view: v, send, active }: Props & { active: boolean }) {
         {[-1, -2]
           .filter((b) => canCall(v, b))
           .map((b) => (
-            <button className="br-pass" key={b} disabled={!active} onClick={() => call(b)}>
+            <button
+              className="br-pass"
+              key={b}
+              aria-pressed={choice === b}
+              disabled={!active}
+              onClick={() => choose(b)}
+            >
               {callName(b)}
             </button>
           ))}
       </div>
+      {active && (
+        <div className="br-preview">
+          {valid ? (
+            <>
+              <section aria-live="polite">
+                <b>
+                  {callName(p.bid)}
+                  {p.mult === 4 ? ' XX' : p.mult === 2 ? ' X' : ''} · {p.goal}트릭 · {trumpName(p.bid)}
+                </b>
+                <small>
+                  달성 {p.side ? 'B' : 'A'}팀 +{p.made}점 · 1트릭 부족 {p.side ? 'A' : 'B'}팀 +{p.down}
+                  점
+                </small>
+              </section>
+              <button onClick={() => call(choice)}>
+                {label} {choice > 0 ? '선언' : '확정'}
+              </button>
+            </>
+          ) : (
+            <b>최고 계약이에요. 위에서 가능한 행동을 선택하세요.</b>
+          )}
+        </div>
+      )}
     </div>
   )
 }
 
-function HistoryPanel({ view: v, profiles, close }: Props & { close: () => void }) {
-  const name = (i: number) => profiles[i].name
+function Scoreboard({
+  view: v,
+  seat,
+  open,
+  guide,
+}: Pick<Props, 'view' | 'seat'> & { open: () => void; guide: () => void }) {
+  const own = team(Math.max(0, seat))
+  const auction = v.phase === 'auction'
+  const side = team(v.bidder)
+  const vulnerability = v.vulnerable
+    .map((on, i) => (on ? (i ? 'B' : 'A') : ''))
+    .filter(Boolean)
+    .join('·')
+  const round = Math.min(13, v.history.length + 1)
   return (
-    <Dialog title="트릭과 비딩 기록" close={close}>
-      {!v.history.length && <p>아직 끝난 트릭이 없어요.</p>}
-      {[...v.history].reverse().map(({ lead, cards, winner }, i) => (
-        <div className="br-record" key={i}>
-          <b>
-            {v.history.length - i}트릭 · {teamName(winner)} {name(winner)} 승리
-          </b>
-          <div>
-            {cards.map((c, j) => (
-              <span key={c} data-won={after(lead, j) === winner}>
-                {short(c)}
-                <small>{name(after(lead, j))}</small>
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
-      <h3>{v.classic ? '비딩' : '자동 비딩'}</h3>
-      {v.calls.map((b, i) => (
-        <div className="record" key={i}>
-          <span>
-            {teamName(after(v.dealer, i))} · {name(after(v.dealer, i))}
-          </span>
-          <b>{callName(b)}</b>
-        </div>
-      ))}
-    </Dialog>
+    <div className="br-bar">
+      <div className="br-contract">
+        <small>
+          {v.classic ? '정통' : '간편'} · {auction ? '비딩' : v.bid ? round + ' / 13 트릭' : '종료'}
+        </small>
+        <strong>
+          {v.bid ? teamName(v.bidder) + ' ' + contract(v) : auction ? '선언 대기' : '전원 패스'}
+        </strong>
+        {v.bid > 0 && <small>{trumpName(v.bid)}</small>}
+      </div>
+      <div className="br-score">
+        {auction ? (
+          <>
+            <strong>{v.bid ? target(v.bid) + '트릭 제안' : '비딩 시작'}</strong>
+            <small>취약 · {vulnerability || '없음'}</small>
+          </>
+        ) : v.bid > 0 ? (
+          <>
+            {[own, 1 - own].map((i) => {
+              const goal = i === side ? target(v.bid) : 14 - target(v.bid)
+              const won = v.tricks[i] >= goal
+              return (
+                <div key={i} data-ally={i === own}>
+                  <b>
+                    {seat < 0 ? (i ? 'B팀' : 'A팀') : i === own ? '우리' : '상대'}{' '}
+                    {i === side ? '공격' : '수비'}
+                  </b>
+                  <span>
+                    {v.tricks[i]} / {goal}
+                  </span>
+                  <small>
+                    {won
+                      ? '승리'
+                      : v.history.length - v.tricks[i] >= 14 - goal
+                        ? '패배'
+                        : goal - v.tricks[i] + '승 더'}
+                  </small>
+                </div>
+              )
+            })}
+            {v.classic && <small>취약 · {vulnerability || '없음'}</small>}
+          </>
+        ) : (
+          <strong>무승부</strong>
+        )}
+      </div>
+      <div className="br-actions">
+        <button onClick={open} aria-label="트릭과 비딩 기록">
+          <History size={14} />
+          기록
+        </button>
+        <button onClick={guide} aria-label="브릿지 첫걸음">
+          <GraduationCap size={14} />
+          배우기
+        </button>
+      </div>
+    </div>
   )
 }
-
 export function Screen(props: Props) {
   const { view: v, profiles, seat, disabled, send } = props
   const [history, show] = useState(false)
+  const [learning, learn] = useState(false)
   const [hints, hint] = useState(!v.classic)
   const auction = v.phase === 'auction',
     done = v.phase === 'done'
@@ -121,13 +204,9 @@ export function Screen(props: Props) {
   const previous = !v.table.length && last
   const cards = previous ? previous.cards : v.table
   const lead = previous ? previous.lead : after(v.turn, 4 - v.table.length)
-  const own = team(bottom)
-  const side = team(v.declarer)
-  const need = (own === side ? target(v.bid) : 14 - target(v.bid)) - v.tricks[own]
-  const vulnerable = v.vulnerable
-    .map((on, i) => (on ? (i ? 'B팀' : 'A팀') : ''))
-    .filter(Boolean)
-    .join('·')
+  const trump = strain(v.bid)
+  const best = cards.length ? winningIndex(cards, trump) : -1
+  const ahead = best >= 0 ? after(lead, best) : -1
   const name = (i: number) => (i === seat ? '나' : profiles[i].name)
   function hand(i: number) {
     const selectable = active && i === v.turn && !auction
@@ -143,6 +222,7 @@ export function Screen(props: Props) {
               data-dim={selectable && !can}
               data-hint={can && suggestion?.type === 'play' && suggestion.card === c}
               aria-label={short(c) + ' 내기'}
+              data-trump={!auction && suit(c) === trump}
               data-red={[1, 2].includes(suit(c))}
               onClick={() => send({ type: 'play', card: c })}
             >
@@ -158,7 +238,7 @@ export function Screen(props: Props) {
     ? info(v).result!.detail
     : active
       ? auction
-        ? '단계를 고르고 무늬를 눌러 선언하세요'
+        ? '단계와 무늬를 고른 뒤 선언하세요'
         : (v.turn === seat ? '내 패' : training ? '위쪽 선언자 패' : '위쪽 더미 패') +
           '에서 ' +
           (v.table.length ? '한 장 내세요' : '먼저 한 장 내세요')
@@ -166,49 +246,14 @@ export function Screen(props: Props) {
         ? '내 패는 더미예요 · ' + name(v.declarer) + ' 님이 대신 냅니다'
         : name(v.turn) + (v.turn === dummy ? ' (더미)' : '') + ' 차례'
   return (
-    <div className="br-root" data-side={own}>
-      <div className="br-bar">
-        <div>
-          <small>
-            {v.classic ? '정통' : '간편'} · {auction ? '비딩' : '계약'}
-          </small>
-          <strong>{v.bid ? teamName(v.bidder) + ' ' + contract(v) : '선언 대기'}</strong>
-        </div>
-        <div className="br-score">
-          {auction ? (
-            <>
-              <strong>{seat >= 0 ? points(v.hands[seat]) + ' HCP' : '관전'}</strong>
-              <small>취약 · {vulnerable || '없음'}</small>
-            </>
-          ) : (
-            <>
-              <strong>
-                <span>A팀 {v.tricks[0]}</span> : <span>B팀 {v.tricks[1]}</span>
-              </strong>
-              {v.bid > 0 && (
-                <small>
-                  {target(v.bid)}트릭 계약
-                  {seat >= 0 && !done
-                    ? need <= 0
-                      ? ' · 우리 팀 승리 확정'
-                      : need > 13 - v.history.length
-                        ? ' · 상대 팀 승리 확정'
-                        : ' · 우리 팀 ' + need + '승 필요'
-                    : ''}
-                </small>
-              )}
-            </>
-          )}
-        </div>
-        <button onClick={() => show(true)}>
-          <History size={16} />
-          기록
-        </button>
-      </div>
+    <div className="br-root">
+      <Scoreboard view={v} seat={seat} open={() => show(true)} guide={() => learn(true)} />
+      {auction && seat >= 0 && <HandStats hand={v.hands[seat]} />}
+      {!auction && !done && hints && <Tracker view={v} compact />}
       {revealed(v) && !done && topHand !== seat && v.hands[topHand].length > 0 && (
         <div className="br-dummy">
           <b>
-            {training ? '선언자' : '더미'} · {name(topHand)}
+            {training ? '연습 전용 · AI 선언자' : '전체 공개 · 더미'} · {name(topHand)}
           </b>
           {hand(topHand)}
         </div>
@@ -239,7 +284,7 @@ export function Screen(props: Props) {
                 key={i}
                 className={'br-person br-pos' + pos}
                 data-active={i === v.turn}
-                data-ally={team(i) === own}
+                data-ally={team(i) === team(bottom)}
               >
                 <img src={portraits[profiles[i].avatar]} alt="" />
                 <div>
@@ -252,9 +297,11 @@ export function Screen(props: Props) {
             )
           })}
           <div className="br-center">
-            {cards.length === 0 ? (
+            {auction ? (
+              <CallTable {...props} compact />
+            ) : cards.length === 0 ? (
               <div className="br-message">
-                <small>{auction ? '비딩' : v.bid ? '첫 트릭' : '전원 패스'}</small>
+                <small>{v.bid ? '첫 트릭' : '전원 패스'}</small>
                 <strong>{v.bid ? contract(v) : '♠ ♥ ♦ ♣'}</strong>
                 <small>{v.bid ? target(v.bid) + '트릭 목표' : '브릿지'}</small>
               </div>
@@ -267,8 +314,15 @@ export function Screen(props: Props) {
                     <div
                       key={c}
                       className={'br-play br-pos' + pos}
-                      data-won={!!previous && i === previous.winner}
+                      data-won={j === best}
+                      data-trump={suit(c) === trump}
                     >
+                      {j === 0 && <span className="br-lead">선공</span>}
+                      {j === best && (
+                        <span className="br-crown" aria-label={previous ? '승리' : '현재 우세'}>
+                          <Crown size={15} fill="currentColor" />
+                        </span>
+                      )}
                       <CardFace
                         card={{
                           rank: rank(c) === 14 ? 1 : rank(c),
@@ -287,12 +341,25 @@ export function Screen(props: Props) {
         <div className="br-notice">
           <div aria-live="polite">
             <b>
-              {previous && !done
-                ? '직전 ' + v.history.length + '트릭 · ' + name(previous.winner) + ' 승리'
+              {previous
+                ? v.history.length +
+                  '트릭 · ' +
+                  name(previous.winner) +
+                  ' 승리 · ' +
+                  trickReason(cards, trump)
                 : v.table.length
-                  ? '첫 무늬 ' + suits[suit(v.table[0])]
+                  ? '첫 무늬 ' +
+                    suits[suit(cards[0])] +
+                    ' · ' +
+                    teamName(ahead) +
+                    ' ' +
+                    short(cards[best]) +
+                    ' 우세' +
+                    (suit(cards[best]) === trump ? ' (으뜸패)' : '')
                   : auction
-                    ? '비딩'
+                    ? hints
+                      ? partnerNote(v, seat)
+                      : '비딩'
                     : ''}
             </b>
             <strong>{prompt}</strong>
@@ -303,7 +370,7 @@ export function Screen(props: Props) {
               </small>
             )}
           </div>
-          {seat >= 0 && !done && (
+          {(seat >= 0 || !auction) && !done && (
             <button aria-pressed={hints} onClick={() => hint(!hints)}>
               <Lightbulb size={16} />
               힌트
@@ -317,6 +384,7 @@ export function Screen(props: Props) {
           </>
         )}
       </div>
+      {learning && <Tutorial close={() => learn(false)} />}
       {history && <HistoryPanel {...props} close={() => show(false)} />}
     </div>
   )
@@ -337,8 +405,9 @@ export function Help() {
       </p>
       <b>정통 · 직접 비딩</b>
       <p>
-        1~7단계를 고른 뒤 무늬를 눌러 선언하세요. 같은 단계는 ♣ → ♦ → ♥ → ♠ → NT 순으로 높아요. NT는
-        으뜸패가 없어요. A 4점, K 3점, Q 2점, J 1점의 합이 패의 힘(HCP)입니다.
+        1~7단계와 무늬를 고르고 예상 점수를 확인한 뒤 선언하세요. 패스는 즉시 적용됩니다. 같은 단계는 ♣
+        → ♦ → ♥ → ♠ → NT 순으로 높아요. NT는 으뜸패가 없어요. A 4점, K 3점, Q 2점, J 1점의 합이 패의
+        힘(HCP)입니다.
       </p>
       <p>
         상대의 계약에는 더블, 더블에는 계약 팀이 리더블로 점수를 높일 수 있어요. 더 높은 선언은 배수를
@@ -348,12 +417,18 @@ export function Help() {
       <p>
         계약 팀에서 해당 무늬를 처음 부른 사람이 선언자예요. 그 왼쪽이 첫 카드를 내면 선언자의
         파트너(더미)가 패를 공개해요. 선언자가 두 패를 번갈아 조작합니다. 혼자 연습할 때는 내가 더미여도
-        두 패를 맡아요.
+        두 패를 맡아요. 이때만 AI 선언자의 패가 연습용으로 보입니다. 친구 대전에서 더미는 선언자의 패를
+        볼 수 없고, 수비 두 사람도 서로의 손패를 볼 수 없어요.
       </p>
       <p>
         첫 무늬가 있으면 반드시 따라 내고, 없으면 아무 카드나 내세요. 으뜸패가 있으면 그중 가장 높은
         카드, 없으면 첫 무늬 중 가장 높은 카드가 이겨요. A가 가장 높고 2가 가장 낮아요. 이긴 사람이 다음
         트릭을 시작해요.
+      </p>
+      <b>화면 읽기</b>
+      <p>
+        왕관은 지금 앞선 카드, 금색 줄은 으뜸패입니다. 힌트를 켜면 추천 이유와 남은 카드 수가 보여요.
+        기록에서 비딩 표와 사용한 카드를 볼 수 있습니다. 배우기로 네 가지 예제를 풀어 보세요.
       </p>
       <b>정통 점수 · 듀플리케이트 한 판</b>
       <p>
