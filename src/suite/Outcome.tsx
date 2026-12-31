@@ -119,7 +119,7 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
     const choice = secret ? (frame.view as SecretView) : undefined
     if (first || !choice || choice.revealing || !choice.submitted.some(Boolean))
       steps.push({ view: frame.view, label: info!.label })
-    if (steps.length > 45) steps.splice(1, 1)
+    if (steps.length > (game === 'bridge' ? 90 : 45)) steps.splice(1, 1)
     if (!result) {
       cue(frame, first)
       return
@@ -190,6 +190,7 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
                 <div key={i}>
                   <span>
                     {won ? '♛ ' : ''}
+                    {game === 'bridge' && (i < 2 ? 'A팀 · ' : 'B팀 · ')}
                     {p.name}
                     {seat === i ? ' (나)' : ''}
                   </span>
@@ -219,7 +220,7 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
                     ' · ' +
                     ready.length +
                     '/' +
-                    players.length
+                    (frame.humans ?? players.length)
                   : '다시 도전'}
             </button>
           )}

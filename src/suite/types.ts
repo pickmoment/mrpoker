@@ -6,8 +6,9 @@ export interface Rules {
   stake: number // 10 | 25 | 50
   lives: number // 2 | 3 | 5
   seconds: number // 10 | 20 | 30
+  bridge: number // 0 간편, 1 정통
 }
-export const defaults: Rules = { stack: 1000, stake: 50, lives: 3, seconds: 10 }
+export const defaults: Rules = { stack: 1000, stake: 50, lives: 3, seconds: 10, bridge: 0 }
 export type PluginId =
   | 'indian'
   | 'blackjack'
@@ -29,6 +30,7 @@ export type PluginId =
   | 'kingmaker'
   | 'predator'
   | 'market'
+  | 'bridge'
 export interface GameProps<V, A> {
   view: V
   seat: number // -1 for spectator
@@ -53,7 +55,8 @@ export interface Plugin<S, V, A> {
   id: PluginId
   min: number
   max: number
-  create: (count: number, rules: Rules) => S
+  computers?: Profile[]
+  create: (count: number, rules: Rules, practice?: boolean) => S
   project: (state: S, seat: number) => V // seat -1 public; JSON-safe
   move: (state: S, seat: number, action: A) => S // validate untrusted; throw OR return same state to reject
   bot: (state: S, seat: number) => A | null // return null if no action, including out of turn

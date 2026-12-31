@@ -14,6 +14,7 @@ import { vault, predator } from '../src/games/strategy/simultaneous'
 import { engine as collapse } from '../src/games/strategy/collapse/engine'
 import { engine as kingmaker } from '../src/games/strategy/kingmaker/engine'
 import { engine as market } from '../src/games/strategy/market/engine'
+import { engine as bridge } from '../src/games/strategy/bridge/engine'
 import * as poker from '../src/games/poker/engine'
 import { account, freshBook } from '../src/suite/ledger'
 import { recordActivity, type Activity } from '../src/suite/activity'
@@ -33,6 +34,7 @@ const plugins: AnyPlugin[] = [
   kingmaker,
   predator,
   market,
+  bridge,
   ...(['holdem', 'seven', 'badugi'] as const).map((id) => ({
     ...poker,
     id,
@@ -97,7 +99,7 @@ for (const p of plugins)
     assert.ok(account(book, host.frame(0), true))
     assert.equal(book.rounds.length, 1)
     assert.ok(Number.isFinite(book.rounds[0].gain))
-    assert.equal(Object.keys(book.friends).length, p.max - 1)
+    assert.equal(Object.keys(book.friends).length, p.id === 'bridge' ? 2 : p.max - 1)
     if (host.info.result.final) {
       for (const m of members) assert.ok(host.command(m.id, { kind: 'next' }))
       assert.notEqual(host.data.match, old)

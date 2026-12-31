@@ -38,15 +38,23 @@ export function practice(
       events.alert(error instanceof Error ? error.message : '다시 선택하세요.')
     }
   }
-  desk.start(rules)
+  desk.start(rules, true)
   publish()
   let botAt = Date.now() + 1000
   const floorGame = ['market', 'collapse', 'kingmaker'].includes(plugin.id)
   const sequential =
     floorGame ||
-    ['indian', 'blackjack', 'holdem', 'seven', 'badugi', 'onecard', 'bigtwo', 'bomb'].includes(
-      plugin.id,
-    )
+    [
+      'indian',
+      'blackjack',
+      'holdem',
+      'seven',
+      'badugi',
+      'onecard',
+      'bigtwo',
+      'bomb',
+      'bridge',
+    ].includes(plugin.id)
   function scheduleBot() {
     // Keep timed decisions and simultaneous games at their original pace.
     const wait = floorGame
@@ -87,7 +95,7 @@ export function practice(
   return {
     command(cmd) {
       if (cmd.kind === 'next' && desk.info?.result?.final) {
-        desk.start(rules)
+        desk.start(rules, true)
         if (sequential) scheduleBot()
         publish()
       } else
@@ -98,7 +106,7 @@ export function practice(
         })
     },
     start() {
-      desk.start(rules)
+      desk.start(rules, true)
       if (sequential) scheduleBot()
       publish()
     },

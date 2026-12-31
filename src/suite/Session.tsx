@@ -5,7 +5,7 @@ import { routeHash, type PlayProps, type PracticeConfig } from '../app/routes'
 import { audio } from '../audio'
 import { Dialog } from '../ui/Dialog'
 import { portraits } from '../profile/images'
-import { catalog, ruleOptions } from './catalog'
+import { catalog, ruleOptions, ruleLabel } from './catalog'
 import type { Desk, Listeners } from './desk'
 import { recordActivity, type Activity } from './activity'
 import { loadGame } from './load'
@@ -252,7 +252,7 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close, t
                 {entry && (
                   <button aria-label="초대" onClick={() => open('invite')}>
                     <Users />
-                    {frame.players.length}
+                    {frame.humans ?? frame.players.length}
                     {frame.watching ? ' + ' + frame.watching : ''}
                   </button>
                 )}
@@ -320,7 +320,9 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close, t
           {catalog[id].rules.length > 0 && (
             <small>
               {active ? '이번 경기' : '대기실 설정'} ·{' '}
-              {catalog[id].rules.map((k) => ruleOptions[k].name + ' ' + frame.rules[k]).join(' · ')}
+              {catalog[id].rules
+                .map((k) => ruleOptions[k].name + ' ' + ruleLabel(k, frame.rules[k]))
+                .join(' · ')}
             </small>
           )}
         </Dialog>

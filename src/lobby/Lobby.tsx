@@ -44,6 +44,7 @@ const emblems = {
   kingmaker: <Castle />,
   predator: <PawPrint />,
   market: <TrendingUp />,
+  bridge: <UsersRound />,
   indian: null,
   holdem: null,
 }

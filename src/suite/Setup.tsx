@@ -3,7 +3,7 @@ import { Copy, Eye, Play, Share2 } from 'lucide-react'
 import { routeHash, type PracticeConfig } from '../app/routes'
 import { portraits } from '../profile/images'
 import { Dialog } from '../ui/Dialog'
-import { catalog, ids, ruleOptions } from './catalog'
+import { catalog, ids, ruleOptions, ruleLabel } from './catalog'
 import type { Desk, Frame } from './desk'
 import { defaults, type PluginId, type Rules } from './types'
 import { loadGame } from './load'
@@ -20,10 +20,17 @@ function Settings({ game, rules, set }: { game: PluginId; rules: Rules; set: (r:
       <div>
         {ruleOptions[key].values.map((n) => (
           <button key={n} aria-pressed={rules[key] === n} onClick={() => set({ ...rules, [key]: n })}>
-            {n.toLocaleString()}
+            {ruleLabel(key, n)}
           </button>
         ))}
       </div>
+      {key === 'bridge' && (
+        <p>
+          {rules.bridge
+            ? '직접 비딩하고 정식 점수로 겨룹니다.'
+            : '자동 비딩 후 바로 카드를 냅니다. 이긴 팀이 1점을 얻어요.'}
+        </p>
+      )}
     </div>
   ))
 }
@@ -45,7 +52,8 @@ export function PracticeDialog({
   return (
     <Dialog title={name} close={close}>
       <p>{description}</p>
-      {max > min && (
+      {game === 'bridge' && <p>AI 파트너와 한 팀이 되어 AI 두 명과 대결합니다.</p>}
+      {game !== 'bridge' && max > min && (
         <div className="suite-option">
           <b>AI 상대</b>
           <div>
@@ -147,12 +155,16 @@ export function Waiting({ frame, desk, code }: { frame: Frame; desk: Desk; code:
             {players.map((p, i) => (
               <span key={i}>
                 <img src={portraits[p.avatar]} alt="" />
+                {game === 'bridge' && (i < 2 ? 'A팀 ' : 'B팀 ')}
                 {p.name}
                 {i === 0 ? ' ♛' : ''}
                 {i === seat ? ' (나)' : ''}
               </span>
             ))}
           </div>
+          {game === 'bridge' && (
+            <p>입장 순서대로 두 명씩 한 팀입니다. 2~3명이 시작하면 B팀의 빈자리는 AI가 채워요.</p>
+          )}
           {host ? (
             <>
               <label className="suite-select">
@@ -180,7 +192,7 @@ export function Waiting({ frame, desk, code }: { frame: Frame; desk: Desk; code:
               {catalog[game].rules.map((k) => (
                 <div className="record" key={k}>
                   <b>{ruleOptions[k].name}</b>
-                  <strong>{rules[k].toLocaleString()}</strong>
+                  <strong>{ruleLabel(k, rules[k])}</strong>
                 </div>
               ))}
               <button

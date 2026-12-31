@@ -7,7 +7,7 @@ export const pokerPwa = () =>
     manifest: {
       // Manifest IDs resolve against the origin, not the manifest directory.
       id: '/mrpoker/',
-      name: 'Mr.Poker · 카드 게임 20종',
+      name: 'Mr.Poker · 카드 게임 21종',
       description: '친구와 실시간 카드 대전, AI 연습과 하이라이트 다시 보기',
       short_name: 'Mr.Poker',
       lang: 'ko',

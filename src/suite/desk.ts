@@ -6,6 +6,7 @@ export interface Frame {
   game: PluginId
   rules: Rules
   players: Profile[]
+  humans?: number
   watching: number
   seat: number
   ready: number[]
@@ -75,10 +76,15 @@ export class Host {
   }
   frame(seat: number, pause = ''): Frame {
     const d = this.data
+    const players = d.members.map((m) => m.profile)
+    const computers = this.active
+      ? this.plugin.computers?.slice(0, this.plugin.max - players.length)
+      : undefined
     return {
       game: d.id,
       seat,
-      players: d.members.map((m) => m.profile),
+      players: computers ? [...players, ...computers] : players,
+      ...(computers?.length ? { humans: players.length } : {}),
       watching: d.watch.length,
       rules: d.rules,
       ready: d.votes,
@@ -90,10 +96,10 @@ export class Host {
       view: this.active ? this.plugin.project(d.state, seat) : null,
     }
   }
-  start(rules: Rules) {
+  start(rules: Rules, practice = false) {
     const count = this.data.members.length
     if (count < this.plugin.min || count > this.plugin.max) throw Error('참가 인원을 확인하세요.')
-    const state = this.plugin.create(count, rules)
+    const state = this.plugin.create(count, rules, practice)
     this.data = { ...this.data, rules, match: newId(), votes: [], step: 0, state }
   }
   switch(plugin: AnyPlugin) {

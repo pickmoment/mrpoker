@@ -137,6 +137,7 @@ export function account(book: Ledger, f: Frame, online: boolean) {
   if (online)
     players.forEach((p, i) => {
       if (i === seat || eliminated(f, i)) return
+      if (i >= (f.humans ?? players.length) || (game === 'bridge' && (i ^ 1) === seat)) return
       const friend = (book.friends['@' + p.name] ??= empty())
       const diff = chipGames.includes(game)
         ? net - gain(f, i)

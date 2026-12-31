@@ -13,7 +13,7 @@ export async function loadGame(id: PluginId) {
       ? 'party'
       : ['indian', 'blackjack'].includes(id)
         ? 'classics'
-        : ['vault', 'collapse', 'kingmaker', 'predator', 'market'].includes(id)
+        : ['vault', 'collapse', 'kingmaker', 'predator', 'market', 'bridge'].includes(id)
           ? 'strategy'
           : 'originals'
   const plugin = (await modules[group]()).plugins.find((game) => game.id === id)

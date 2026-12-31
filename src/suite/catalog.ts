@@ -211,6 +211,16 @@ export const catalog: Record<PluginId, Definition> = {
     cards: [3, 12],
     rules: [],
   },
+  bridge: {
+    name: '브릿지',
+    group: 5,
+    min: 2,
+    max: 4,
+    description: '둘이 한 팀으로 도전하는 13트릭',
+    hue: 214,
+    cards: [1, 13],
+    rules: ['bridge'],
+  },
 }
 export const ids = Object.keys(catalog) as PluginId[]
 export const isGameId = (id: unknown): id is PluginId =>
@@ -220,7 +230,10 @@ export const ruleOptions: Record<keyof Rules, { name: string; values: number[] }
   stake: { name: '기본 베팅', values: [10, 25, 50] },
   lives: { name: '시작 생명', values: [2, 3, 5] },
   seconds: { name: '제한 시간 (초)', values: [10, 20, 30] },
+  bridge: { name: '브릿지 모드', values: [0, 1] },
 }
+export const ruleLabel = (key: keyof Rules, n: number) =>
+  key === 'bridge' ? (n ? '정통' : '간편') : n.toLocaleString()
 export const isRules = (value: unknown): value is Rules =>
   !!value &&
   typeof value === 'object' &&

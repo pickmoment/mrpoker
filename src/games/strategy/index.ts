@@ -1,6 +1,7 @@
 import type { AnyPlugin } from '../../suite/types'
 import '../originals/originals.css'
 import { collapse } from './collapse'
+import { bridge } from './bridge'
 import { kingmaker } from './kingmaker'
 import { market } from './market'
 import { predator, vault } from './simultaneous'
@@ -13,4 +14,5 @@ export const plugins: AnyPlugin[] = [
   collapse,
   kingmaker,
   market,
+  bridge,
 ]

@@ -19,6 +19,11 @@ function describe(frame: Frame, previous?: Frame): Activity['events'] {
   const { info, game, view } = frame
   if (!info) return []
   const { label, result } = info
+  if (game === 'bridge') {
+    const { lastActor } = view as { lastActor: number }
+    if (result) return [{ text: result.detail }]
+    return [lastActor < 0 ? { text: label } : { seat: lastActor, text: label }]
+  }
   if (game === 'holdem' || game === 'seven' || game === 'badugi') {
     const v = view as Poker
     const prev = previous?.view as Poker | undefined

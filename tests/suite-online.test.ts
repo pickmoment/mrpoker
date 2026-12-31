@@ -13,10 +13,13 @@ import { vault, predator, type View as SecretView } from '../src/games/strategy/
 import { engine as market, type View as MarketView } from '../src/games/strategy/market/engine'
 import { engine as kingmaker, type View as CourtView } from '../src/games/strategy/kingmaker/engine'
 import { engine as collapse } from '../src/games/strategy/collapse/engine'
+import { engine as bridge, type View as BridgeView } from '../src/games/strategy/bridge/engine'
+import { controller, partner } from '../src/games/strategy/bridge/rules'
+import { recommend } from '../src/games/strategy/bridge/guide'
 
 const ui = { Screen: () => null, Help: () => null }
 const load: Loader = async (id) => {
-  const strategy = [vault, predator, market, kingmaker, collapse].find((p) => p.id === id)
+  const strategy = [vault, predator, market, kingmaker, collapse, bridge].find((p) => p.id === id)
   if (strategy) return { ...strategy, ...ui }
   if (id === 'survival') return { ...survival, ...ui }
   if (id === 'duel') return { ...duel, ...ui }
@@ -166,6 +169,44 @@ function room(t: TestContext) {
   }
   return { enter, disconnect, verify, errors }
 }
+
+test('브릿지 릴레이 · 2인 협동, 4인 팀전, 더미와 관전, 재대결', async (t) => {
+  const r = room(t)
+  const host = await r.enter('테이블장', 'host')
+  const b = await r.enter('참가자1')
+  const watcher = await r.enter('관전자', 'watch')
+  const all = [host, b, watcher]
+  host.change('bridge')
+  await until(() => all.every((p) => p.frame.game === 'bridge'))
+  host.start({ ...defaults, bridge: 1 })
+  await until(() => all.every((p) => p.frame.humans === 2 && p.frame.players.length === 4))
+  assert.deepEqual((watcher.frame.view as BridgeView).hands, [[], [], [], []])
+  assert.equal((b.frame.view as BridgeView).hands[1].length, 13)
+  host.change('bridge')
+  await until(() => all.every((p) => !p.frame.info && p.frame.players.length === 2))
+  const c = await r.enter('참가자2')
+  const d = await r.enter('참가자3')
+  const players = [host, b, c, d]
+  all.push(c, d)
+  await until(() => all.every((p) => p.frame.players.length === 4))
+  host.start(defaults)
+  await until(() => all.every((p) => !!p.frame.info))
+  const match = host.frame.match
+  for (let step = 0; step < 52; step++) {
+    const pub = watcher.frame.view as BridgeView
+    const seat = controller(pub)
+    const view = players[seat].frame.view as BridgeView
+    for (let i = 0; i < 4; i++)
+      if (!step || i !== partner(pub.declarer)) assert.deepEqual(pub.hands[i], [])
+    const { action } = recommend(view, view.hands[view.turn])
+    players[seat].command({ kind: 'move', action })
+    await until(() => all.every((p) => p.frame.step === step + 1))
+  }
+  assert.ok(all.every((p) => p.frame.info?.result?.winners.length === 2))
+  for (const p of players) p.command({ kind: 'next' })
+  await until(() => all.every((p) => p.frame.match !== match && p.frame.step === 0))
+  r.verify()
+})
 
 test('전략 게임 · 같은 방에서 5종 전환, 비밀 공작과 주문, 동시 공개', async (t) => {
   const r = room(t)

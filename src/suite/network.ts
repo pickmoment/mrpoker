@@ -4,7 +4,7 @@ import { isProfile, type Profile } from '../profile'
 import { catalog, isGameId, isRules } from './catalog'
 import { privateChannel } from './privateChannel'
 import { Host, fresh, type Desk, type DeskState, type Listeners, type Frame, type Loader } from './desk'
-import type { PluginId } from './types'
+import { defaults, type PluginId } from './types'
 
 interface Options extends Listeners {
   code: string
@@ -102,6 +102,7 @@ export async function online(options: Options): Promise<Desk> {
         ? stored
         : fresh(options.game, [{ id, profile }])
     d.members[0].profile = profile
+    d.rules = { ...defaults, ...d.rules }
     dealer = new Host(d, await load(d.id))
   }
   const peers = new Map<string, Peer>()
