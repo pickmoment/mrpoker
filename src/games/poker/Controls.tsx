@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronRight, Crown } from 'lucide-react'
 import { pot } from './showdown'
 import type { GameProps } from '../../suite/types'
 import type { View, Action, Limits } from './model'
@@ -74,12 +75,26 @@ export function Controls({
         : (profiles[view.turn]?.name ?? '상대') + ' 차례'
   const prefix = !me || !me.hand.length ? '관전 중 · ' : me.folded ? '폴드 · ' : ''
   return (
-    <div className="pk-controls">
+    <div className="pk-controls" data-active={active}>
       {!active ? (
-        <strong role="status">
-          {prefix}
-          {other}
-        </strong>
+        view.phase === 'result' ? (
+          <>
+            <strong role="status">
+              <Crown />
+              {view.players.flatMap((p, i) => (p.win ? [profiles[i].name] : [])).join(' · ')} 승리
+            </strong>
+            {props.tools && (
+              <button className="pk-summary" onClick={props.tools.summary}>
+                결산 보기 <ChevronRight />
+              </button>
+            )}
+          </>
+        ) : (
+          <strong role="status">
+            {prefix}
+            {other}
+          </strong>
+        )
       ) : peel ? (
         <div className="pk-buttons">
           <button className="pk-submit" onClick={peel}>
@@ -102,7 +117,17 @@ export function Controls({
           </div>
         </>
       ) : view.limits ? (
-        <Betting {...props} limits={view.limits} key={view.stage + '-' + view.price} />
+        <>
+          <div className="pk-context">
+            <strong>내 차례</strong>
+            <span>
+              {view.limits.toCall
+                ? '콜 후 팟 ' + (pot(view.players) + view.limits.toCall).toLocaleString()
+                : '체크 가능'}
+            </span>
+          </div>
+          <Betting {...props} limits={view.limits} key={view.stage + '-' + view.price} />
+        </>
       ) : null}
     </div>
   )

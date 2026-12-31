@@ -25,10 +25,22 @@ function CountDown({ deadline }: { deadline: number }) {
 }
 
 function Seats({ view: v, seat, profiles }: Props) {
+  const count = profiles.length
+  const home = Math.max(0, seat)
   return (
     <div className="pa-seats">
       {profiles.map((p, i) => {
-        const count = v.sizes[i]
+        const offset = (i - home + count) % count
+        const position = !offset
+          ? 'home'
+          : count < 3
+            ? 'top'
+            : offset === 1
+              ? 'left'
+              : offset === count - 1
+                ? 'right'
+                : 'top'
+        const cards = v.sizes[i]
         const active = v.result
           ? v.result.winners.includes(i)
           : v.id === 'speed' || v.turn === i || (v.deadline > 0 && v.declarer === i)
@@ -38,19 +50,38 @@ function Seats({ view: v, seat, profiles }: Props) {
               ? '♥ ' + v.lives[i] + ' · ' + v.chips[i] + '칩'
               : '탈락'
             : v.id === 'speed'
-              ? count + '장 · 보충 ' + v.stocks[i]
-              : v.id === 'onecard' && count === 1
+              ? cards + '장 · 보충 ' + v.stocks[i]
+              : v.id === 'onecard' && cards === 1
                 ? '원카드!'
-                : count + '장' + (v.accepted.includes(i) ? ' · 믿음' : '')
+                : cards + '장' + (v.accepted.includes(i) ? ' · 믿음' : '')
         return (
-          <div key={i} className={'pa-seat' + (active ? ' pa-lit' : '')} title={p.name}>
+          <div
+            key={i}
+            data-position={position}
+            style={{ '--order': offset } as CSSProperties}
+            className={'pa-seat' + (active ? ' pa-lit' : '')}
+            title={p.name}
+          >
             <img alt="" src={portraits[p.avatar]} />
             <div>
               <strong>
                 {i + 1}. {seat === i ? '나' : p.name}
               </strong>
-              <b>{info}</b>
+              <b key={info}>{info}</b>
             </div>
+            {seat !== i && v.id !== 'bomb' && cards > 0 && (
+              <span className="pa-fan" aria-hidden="true">
+                {Array.from({ length: Math.min(5, cards) }, (_, j) => (
+                  <img
+                    src={back}
+                    alt=""
+                    className="card-cover"
+                    key={j}
+                    style={{ rotate: (j - (Math.min(5, cards) - 1) / 2) * 7 + 'deg' }}
+                  />
+                ))}
+              </span>
+            )}
           </div>
         )
       })}

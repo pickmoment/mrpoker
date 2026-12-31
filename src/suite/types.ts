@@ -33,6 +33,7 @@ export interface GameProps<V, A> {
   tools?: {
     online?: boolean
     next: () => void
+    summary: () => void
     edit: () => void
     open: (panel: 'history' | 'emote') => void
     bubble?: { seat: number; text: string }

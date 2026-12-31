@@ -32,6 +32,7 @@ export function App() {
   const [practice, setPractice] = useState<GameId | null>(null)
   const [records, setRecords] = useState(false)
   const [current, setCurrent] = useState<GameId>()
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null)
   const active = current ?? route?.game
   const legacy = route?.entry && !route.entry.code.startsWith('X')
   const Game = legacy ? gamesUI[route.game === 'blackjack' ? 'blackjack' : 'indian'] : Session
@@ -99,6 +100,7 @@ export function App() {
                   ? '싱글 플레이'
                   : 'AI 연습전')}
             </span>
+            {!legacy && <div className="suite-slot" ref={setToolbar} />}
           </>
         )}
         <nav>
@@ -145,6 +147,7 @@ export function App() {
           }
         >
           <Game
+            toolbar={toolbar}
             key={routeHash(route)}
             game={route.game}
             config={route.config}

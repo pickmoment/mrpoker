@@ -19,27 +19,243 @@ main.suite {
   height: 100%;
   grid-template-rows: minmax(0, 1fr) auto;
 }
+main.suite header {
+  height: auto;
+  min-height: 60px;
+  padding: 0 clamp(12px, 2vw, 36px);
+  gap: 12px;
+}
+main.suite .brand {
+  font-size: 26px;
+}
+main.suite .brand img {
+  width: 29px;
+}
+main.suite header h1 {
+  display: block;
+  position: static;
+  transform: none;
+  font-size: 17px;
+  padding-left: 14px;
+  margin: 0;
+}
+main.suite .mode {
+  margin: 0;
+}
+main.suite .friends {
+  margin-left: 4px;
+  height: 36px;
+  padding: 0 12px;
+  font-size: 14px;
+  background: #ffffff0d;
+  box-shadow: inset 0 0 0 1px #ffffff24;
+  color: #d8e3e3;
+}
+.suite-slot {
+  flex: 1;
+  min-width: 0;
+}
 .suite-tools {
-  height: 46px;
-  flex: none;
   display: flex;
   align-items: center;
-  padding: 0 3%;
   gap: 6px;
-  background: #132d2f;
   font-size: 14px;
 }
 .suite-tools strong {
-  margin-right: auto;
+  margin-inline: 4px;
+}
+.suite-replay .suite-tools {
+  justify-content: space-between;
+  padding: 5px 3%;
+  background: #132d2f;
 }
 .suite-tools strong span {
+  font: 900 16px var(--type);
   color: #ffda83;
 }
-.suite-training {
-  color: #bde0d6;
-  font-size: 13px;
-  font-weight: 650;
+.suite-tools button {
+  border-radius: 9px;
+  background: #ffffff0e;
+  padding: 0 10px;
+  min-height: 36px;
 }
+.suite-tools svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.suite-tools .suite-live {
+  flex: 1;
+  min-width: 0;
+  max-width: 490px;
+  margin-right: auto;
+  background: #04121680;
+  color: #94b6b1;
+  border: 1px solid #accfc51f;
+}
+.suite-event {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: #e0f1ec;
+}
+.suite-event img {
+  width: 25px;
+}
+.suite-event b {
+  color: #ffda83;
+}
+.suite-live .suite-event {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  animation: appear 0.2s ease-out;
+}
+.suite-live .suite-event > :is(b, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.suite-live .suite-event b {
+  max-width: 45%;
+}
+.modal .suite-event {
+  padding: 11px 0;
+  border-bottom: 1px solid #ffffff1a;
+  overflow-wrap: anywhere;
+}
+.suite-tools .suite-advance {
+  color: #18251c;
+  background: var(--gold);
+}
+@media (max-width: 1170px) {
+  main.suite header {
+    gap: 7px;
+  }
+  main.suite nav {
+    gap: 0;
+  }
+  .suite-tools button[aria-label='대기실로'] span {
+    display: none;
+  }
+  .suite-tools button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 1030px) {
+  main.suite .brand {
+    font-size: 0;
+  }
+  main.suite .brand img {
+    margin: 0;
+  }
+  main.suite header h1 {
+    border: none;
+    padding: 0;
+  }
+}
+@media (max-width: 900px) {
+  main.suite header {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding: 6px 10px;
+    row-gap: 4px;
+  }
+  main.suite .brand img {
+    width: 24px;
+  }
+  main.suite header h1 {
+    font-size: 15px;
+  }
+  .suite-slot {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .suite-slot:empty {
+    display: none;
+  }
+  .suite-tools {
+    gap: 4px;
+  }
+  .suite-tools .suite-live {
+    max-width: none;
+  }
+  main.suite header :is(.friends, .icon) {
+    height: 34px;
+  }
+  .suite-event,
+  .suite-tools {
+    font-size: 13px;
+  }
+  .suite-tools button {
+    min-height: 32px;
+  }
+}
+@media (max-width: 520px) {
+  main.suite header {
+    padding: 5px 7px;
+    gap: 4px;
+  }
+  main.suite .friends {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .suite-live > svg:first-child,
+  .suite-live img {
+    display: none;
+  }
+  .suite-tools:has([aria-label='초대']) .suite-live > svg {
+    display: none;
+  }
+  .suite-tools {
+    gap: 2px;
+  }
+  .suite-tools button {
+    padding: 0 6px;
+  }
+  .suite-tools strong {
+    margin-inline: 2px;
+  }
+  .suite-tools strong span {
+    font-size: 14px;
+  }
+  .suite-live .suite-event {
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  main.suite .brand {
+    display: none;
+  }
+  main.suite header .mode {
+    display: flex;
+  }
+}
+@media (max-height: 530px) and (min-width: 660px) {
+  main.suite header {
+    padding-block: 4px;
+    min-height: 42px;
+    flex-wrap: nowrap;
+  }
+  .suite-slot {
+    flex: 1;
+    order: 0;
+  }
+  main.suite header .brand,
+  main.suite .volume,
+  main.suite .friends svg {
+    display: none;
+  }
+  main.suite header :is(.friends, .icon) {
+    height: 32px;
+    width: auto;
+    padding-inline: 6px;
+  }
+  main.suite header h1 {
+    font-size: 14px;
+  }
+}
+
 .suite-help {
   margin-top: 16px;
 }
@@ -65,21 +281,6 @@ main.suite {
 .suite-tools .suite-advance {
   color: #18251c;
   background: var(--gold);
-}
-@media (max-width: 730px) {
-  main.suite header h1,
-  .suite-tools button span {
-    display: none;
-  }
-  .suite-tools {
-    height: 42px;
-    gap: 3px;
-    font-size: 13px;
-    padding: 0 8px;
-  }
-  .suite-tools button {
-    padding: 0 7px;
-  }
 }
 .suite-option {
   margin-top: 16px;
@@ -353,11 +554,6 @@ main[data-back='3'] :is(.card-cover, img.back) {
   }
   .suite-stage .classic-stage {
     min-height: 400px;
-  }
-}
-@media (max-width: 365px) {
-  .suite-tools strong span {
-    display: none;
   }
 }
 @media (max-height: 530px) and (orientation: landscape) {

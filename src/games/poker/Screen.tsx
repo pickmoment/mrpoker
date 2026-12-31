@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import { ChevronRight, Crown } from 'lucide-react'
 import { audio } from '../../audio'
 import { portraits } from '../../profile/images'
 import { Chip, Chips } from '../../table/Chips'
 import { Dialog } from '../../ui/Dialog'
 import type { GameProps } from '../../suite/types'
-import { nameOf, type View, type Action } from './model'
+import { titles, type View, type Action } from './model'
 import { denominations, type Card } from './rank'
 import { pot, bestHand } from './showdown'
 import { Face, Peel } from './Cards'
@@ -37,6 +38,11 @@ function Identity({ props, i }: { props: Props; i: number }) {
         </b>
       </span>
       {p.badge && <small>{p.badge}</small>}
+      <span className="pk-flying" aria-hidden="true">
+        <Chip />
+        <Chip />
+        <Chip />
+      </span>
     </span>
   )
 }
@@ -47,7 +53,7 @@ function status(view: View, i: number) {
   if (p.win) return p.paid + ' 수령'
   if (view.equities.length > 0) return '승률 ' + view.equities[i] + '%'
   if (view.phase === 'result') return describe(view, p.hand)?.label
-  if (view.turn === i) return '차례' + (p.street ? ' · ' + p.street : '')
+  if (view.turn === i) return view.phase === 'draw' ? '교환 중' : '생각 중'
   if (p.last) return p.last
   return p.street ? '베팅 ' + p.street : '대기'
 }
@@ -56,21 +62,24 @@ function Seats({
   props,
   indices,
   inspect,
+  position,
 }: {
   props: Props
   indices: number[]
   inspect: (index: number) => void
+  position: 'top' | 'left' | 'right' | 'bottom'
 }) {
   const { view, profiles } = props
   return (
-    <div className="pk-seats">
+    <div className={'pk-seats pk-' + position}>
       {indices.map((i) => {
         const p = view.players[i]
         return (
           <button
             key={i}
+            data-seat={i}
             className={'pk-seat' + (p.folded ? ' pk-folded' : '') + (p.win ? ' pk-win' : '')}
-            aria-label={profiles[i].name + ' 패 보기'}
+            aria-label={profiles[i].name + ' · ' + status(view, i) + ' · 패 보기'}
             onClick={() => inspect(i)}
           >
             <Identity props={props} i={i} />
@@ -79,7 +88,17 @@ function Seats({
                 <Face key={j + ':' + card?.rank + card?.suit} card={card} />
               ))}
             </span>
-            <strong key={p.last} className={'pk-status' + (view.turn === i ? ' pk-lit' : '')}>
+            <strong
+              key={p.last + (view.turn === i)}
+              className={'pk-status' + (view.turn === i ? ' pk-lit' : '')}
+            >
+              {p.win ? (
+                <Crown />
+              ) : view.turn === i ? (
+                <i />
+              ) : p.street && !p.folded && view.phase !== 'result' ? (
+                <Chip />
+              ) : null}
               {status(view, i)}
             </strong>
           </button>
@@ -115,22 +134,65 @@ function Details({ props, index, close }: { props: Props; index: number; close: 
   )
 }
 
-function useSounds(view: View) {
+function useTableEffects(view: View, table: RefObject<HTMLElement | null>) {
   const last = useRef(view)
   useEffect(() => {
     const prev = last.current
     last.current = view
-    if (prev.round !== view.round || view.phase === 'result') return
-    if (view.lastActor !== prev.lastActor || view.lastAction !== prev.lastAction) {
+    const surface = table.current
+    if (!surface || prev.round !== view.round || prev === view || prev.phase === 'result') return
+    const target = surface.querySelector('.pk-pot .chips')?.getBoundingClientRect()
+    const motion =
+      !surface.closest('.still') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const actor = view.lastActor
+    const identity = (i: number) => surface.querySelector(`[data-seat="${i}"] .pk-person`)
+    if (motion && target)
+      view.players.forEach((p, i) => {
+        const payout = view.phase === 'result' && p.paid > 0
+        if (!payout && p.total <= prev.players[i].total) return
+        const person = identity(i)
+        if (!person) return
+        const seat = person.getBoundingClientRect()
+        const dx = target.left + target.width / 2 - seat.left - seat.width / 2
+        const dy = target.top + target.height / 2 - seat.top - seat.height / 2
+        person.querySelectorAll('.pk-flying svg').forEach((chip, j) => {
+          chip.animate(
+            [
+              { transform: 'translate(-50%,-50%)', opacity: 0 },
+              { opacity: 1, offset: 0.12 },
+              { opacity: 1, offset: 0.85 },
+              {
+                transform: `translate(-50%,-50%) translate(${dx}px, ${dy}px) rotate(240deg)`,
+                opacity: 0,
+              },
+            ],
+            {
+              duration: 450,
+              delay: j * 62 + (payout ? 420 : 0),
+              easing: 'ease-in-out',
+              direction: payout ? 'reverse' : 'normal',
+            },
+          )
+        })
+      })
+    if (
+      actor >= 0 &&
+      prev.phase !== 'runout' &&
+      (actor !== prev.lastActor || view.lastAction !== prev.lastAction)
+    ) {
       const action = view.lastAction
-      if (action === '올인') audio.play('allin')
-      else if (action === '체크') audio.play('check')
-      else if (action === '폴드') audio.play('fold')
-      else if (action.includes('교환')) audio.play('flip')
-      else if (action !== '스테이') audio.play('chips')
+      const origin = identity(actor)?.getBoundingClientRect()
+      const pan = origin
+        ? ((origin.left + origin.width / 2 - window.innerWidth / 2) / window.innerWidth) * 1.5
+        : 0
+      if (action === '올인') audio.play('allin', pan)
+      else if (action === '체크') audio.play('check', pan)
+      else if (action === '폴드') audio.play('fold', pan)
+      else if (action.includes('교환')) audio.play('flip', pan)
+      else if (action !== '스테이') audio.play('chips', pan)
     }
     if (view.stage !== prev.stage) audio.play(view.phase === 'runout' ? 'heartbeat' : 'deal')
-  }, [view])
+  }, [view, table])
 }
 
 function Table(props: Props) {
@@ -150,10 +212,10 @@ function Table(props: Props) {
   const myHand = me ? (peel ? me.hand.slice(0, -1) : me.hand) : []
   const rank = describe(view, myHand)
   const drawing = seat >= 0 && view.turn === seat && !disabled && view.phase === 'draw'
-  const others = view.players
-    .map((_, i) => (seat + 1 + i) % view.players.length)
-    .filter((i) => i !== seat)
-  const top = me ? others : others.slice(0, Math.ceil(others.length / 2))
+  const bottom = Math.max(0, seat)
+  const others = view.players.slice(1).map((_, i) => (bottom + 1 + i) % view.players.length)
+  const sides = others.length >= 3
+  const top = sides ? others.slice(1, -1) : others
   const total = pot(view.players)
   const low = me && !result && !me.folded && me.stack > 0 && me.stack <= view.stake * 2
   const active = seat >= 0 && view.turn === seat
@@ -162,25 +224,61 @@ function Table(props: Props) {
   function inspectPot() {
     setInspect(-1)
   }
-  useSounds(view)
+  const table = useRef<HTMLElement>(null)
+  useTableEffects(view, table)
   return (
     <div className={'pk-shell pk-' + view.mode}>
-      <section className="table pk-surface">
+      <section ref={table} className="table pk-surface" data-phase={view.phase}>
         <div className="rail">
           <div className="inlay" />
+          {!sides && (
+            <div className="suits" aria-hidden="true">
+              <span>♠</span>
+              <span>♥</span>
+              <span>♦</span>
+              <span>♣</span>
+            </div>
+          )}
         </div>
-        <div className="pk-layout">
-          <Seats props={props} indices={top} inspect={setInspect} />
+        <div className="pk-layout" data-sides={sides}>
+          <Seats props={props} position="top" indices={top} inspect={setInspect} />
+          {sides && (
+            <>
+              <Seats props={props} position="left" indices={others.slice(0, 1)} inspect={setInspect} />
+              <Seats props={props} position="right" indices={others.slice(-1)} inspect={setInspect} />
+            </>
+          )}
           <div className="pk-middle">
-            <div className="pk-stage">
-              <span>R{view.round}</span>
-              <b key={view.stage}>{nameOf(view)}</b>
-              <span>기본 {view.stake}</span>
+            <div className="pk-stage" aria-label="진행 단계">
+              {[...titles[view.mode], '결과'].map((title, i, steps) => {
+                const current = result ? steps.length - 1 : view.stage
+                return (
+                  <span
+                    key={title}
+                    aria-current={current === i ? 'step' : undefined}
+                    data-done={i < current}
+                  >
+                    {title}
+                    {i === current && view.phase === 'draw' ? ' 교환' : ''}
+                  </span>
+                )
+              })}
             </div>
             <button className="pk-pot" aria-label={'팟 ' + total + ' 내역'} onClick={inspectPot}>
               <Chips pot={total} />
-              <span key={total}>{total.toLocaleString()}</span>
-              <small>{result ? '정산 보기' : '팟 보기'}</small>
+              <span>
+                {view.phase === 'runout' ? (
+                  <small className="pk-flare">ALL IN</small>
+                ) : (
+                  <small>
+                    {result ? '정산' : '팟'} · 기본 {view.stake}
+                  </small>
+                )}
+                <b key={total}>
+                  {total.toLocaleString()}
+                  <ChevronRight />
+                </b>
+              </span>
             </button>
             {view.mode === 'holdem' && (
               <div className="pk-hand pk-board">
@@ -192,17 +290,21 @@ function Table(props: Props) {
                       highlight={!me?.folded && rank?.best.includes(view.board[i])}
                     />
                   ) : (
-                    <span key={i} className="pk-space" />
+                    <span key={i} className="pk-space" aria-hidden="true">
+                      ♠
+                    </span>
                   ),
                 )}
               </div>
             )}
-            {view.phase === 'runout' && <b className="pk-flare">ALL IN</b>}
           </div>
           {!me ? (
-            <Seats props={props} indices={others.slice(top.length)} inspect={setInspect} />
+            <Seats props={props} position="bottom" indices={[bottom]} inspect={setInspect} />
           ) : (
-            <div className={'pk-self' + (me.folded ? ' pk-folded' : '') + (me.win ? ' pk-win' : '')}>
+            <div
+              data-seat={seat}
+              className={'pk-self' + (me.folded ? ' pk-folded' : '') + (me.win ? ' pk-win' : '')}
+            >
               <strong className="pk-rank" key={rank?.label}>
                 {peel ? '7구를 끌어 확인하세요' : (rank?.label ?? '탈락 · 관전 중')}
               </strong>

@@ -61,6 +61,90 @@
   border-color: var(--gold);
   box-shadow: 0 0 22px #ffcc4988;
 }
+.pa-fan {
+  display: none;
+}
+.pa-seat b {
+  animation: pa-appear 0.25s ease-out;
+}
+@container (width >= 850px) and (height >= 420px) and (aspect-ratio >= 5/4) {
+  .pa-layout {
+    --pc: min(11.4cqw, 20cqh, 172px);
+    --ph: min(12cqw, 16cqh, 136px);
+  }
+  .pa-seats {
+    width: 58%;
+    min-height: 9cqh;
+    gap: 3cqw;
+    font-size: clamp(13px, min(1.55cqw, 2.7cqh), 19px);
+  }
+  .pa-seat {
+    order: var(--order);
+    max-width: 21cqw;
+  }
+  .pa-seat:not([data-position='top']) {
+    position: absolute;
+    top: 27%;
+    left: max(5%, (100% - 1470px)/2);
+    justify-content: center;
+    width: min(18%, 240px);
+  }
+  .pa-seat[data-position='right'] {
+    left: auto;
+    right: max(5%, (100% - 1470px)/2);
+  }
+  .pa-seat[data-position='home'] {
+    top: 48%;
+    left: max(7%, (100% - 1350px)/2);
+  }
+  .pa-fan {
+    display: flex;
+    justify-content: center;
+    position: absolute;
+    top: calc(100% + 1.8cqh);
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  .pa-table .pa-fan img {
+    width: min(6.4cqh, 4.1cqw, 64px);
+    height: auto;
+    border-radius: 8% / 6%;
+    box-shadow: -1px 2px 5px #00121580;
+    transform-origin: bottom center;
+    animation: pa-flip 0.25s ease-out;
+  }
+  .pa-fan img + img {
+    margin-left: max(-4.8cqh, -3.1cqw, -48px);
+  }
+  [data-position='top'] .pa-fan,
+  [data-position='home'] .pa-fan {
+    display: none;
+  }
+  .pa-head {
+    max-width: 49cqw;
+  }
+  .pa-bar {
+    min-height: 15.5cqh;
+  }
+  .pa-table:has(.pa-seat:nth-child(3):last-child) .pa-seats {
+    min-height: 2cqh;
+  }
+  .pa-bomb .pa-seat:not([data-position='top']) {
+    top: 39%;
+  }
+  .pa-bomb .pa-seat[data-position='home'] {
+    top: 70%;
+    left: 50%;
+    translate: -50%;
+  }
+  .pa-bomb:not(:has(.pa-bar)) .pa-seat[data-position='home'] {
+    top: 79%;
+  }
+  .pa-bomb .pa-stage {
+    padding-bottom: 10cqh;
+  }
+}
 .pa-stage {
   display: flex;
   flex: 1;
@@ -235,7 +319,7 @@
   flex-shrink: 0;
 }
 .pa-hand {
-  --pitch: clamp(22px, calc((96cqw - var(--ph)) / var(--n)), calc(var(--ph) * 0.98));
+  --pitch: clamp(19px, calc((96cqw - var(--ph)) / var(--n)), calc(var(--ph) * 0.98));
   display: flex;
   width: max-content;
   margin: 0 auto;

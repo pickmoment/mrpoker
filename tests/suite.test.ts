@@ -12,6 +12,7 @@ import { highlow } from '../src/games/originals/highlow'
 import { baccarat } from '../src/games/originals/baccarat'
 import * as poker from '../src/games/poker/engine'
 import { account, freshBook } from '../src/suite/ledger'
+import { recordActivity, type Activity } from '../src/suite/activity'
 import { newCode, readRoute, routeHash } from '../src/app/routes'
 
 const plugins: AnyPlugin[] = [
@@ -54,11 +55,15 @@ for (const p of plugins)
     const host = new Host(fresh(p.id, members), p)
     host.start({ ...defaults, stack: 500, stake: 25 })
     let n = 0
+    let activity: Activity | undefined
     const old = host.data.match
     while (!host.info?.result) {
       assert.ok(++n <= 5000, 'bots could not finish')
       const seat = n % p.max
       const projection = host.frame(seat)
+      activity = recordActivity(activity, host.frame(-1))
+      assert.deepEqual(activity.events, recordActivity(activity, projection).events)
+      assert.ok(activity.events.length > 0 && activity.events.length <= 60)
       for (const view of [projection, host.frame(-1)]) {
         const bytes = Buffer.byteLength(JSON.stringify({ op: 'frame', frame: view }))
         assert.ok((bytes * 4) / 3 + 400 < 16384)
@@ -76,6 +81,8 @@ for (const p of plugins)
       if (!handled) assert.ok(host.tick(Date.now() + n * 60000), 'missing next action')
     }
     const book = freshBook()
+    activity = recordActivity(activity, host.frame(-1))
+    assert.equal(activity.events[0].text, host.info.result.detail)
     assert.equal(account(book, host.frame(-1), true), undefined)
     assert.ok(account(book, host.frame(0), true))
     assert.ok(account(book, host.frame(0), true))
@@ -90,7 +97,47 @@ for (const p of plugins)
       assert.equal(host.info.round, 2)
     }
     assert.equal(host.info.result, undefined)
+    assert.deepEqual(
+      recordActivity(activity, host.frame(-1)).events,
+      recordActivity(undefined, host.frame(-1)).events,
+    )
   })
+
+test('홀덤 진행 기록은 베팅을 마친 행동과 새 단계를 함께 남긴다', () => {
+  const plugin = plugins.find((p) => p.id === 'holdem')!
+  const players = ['가나', '다라'].map((name) => ({
+    id: name,
+    profile: { name, avatar: 'fox' as const },
+  }))
+  const desk = new Host(fresh('holdem', players), plugin)
+  desk.start(defaults)
+  let activity = recordActivity(undefined, desk.frame(0))
+  desk.command('가나', { kind: 'move', action: { type: 'call' } })
+  activity = recordActivity(activity, desk.frame(0))
+  desk.command('다라', { kind: 'move', action: { type: 'check' } })
+  activity = recordActivity(activity, desk.frame(0))
+  assert.deepEqual(activity.events, [
+    { text: '플랍 · 베팅' },
+    { seat: 1, text: '체크' },
+    { seat: 0, text: '콜 25' },
+    { text: '프리플랍 · 베팅' },
+  ])
+})
+test('비공개 입찰은 본인과 관전자 모두 진행 기록에 금액을 표시하지 않는다', () => {
+  const plugin = plugins.find((p) => p.id === 'auction')!
+  const players = ['가나', '다라'].map((name) => ({
+    id: name,
+    profile: { name, avatar: 'fox' as const },
+  }))
+  const desk = new Host(fresh('auction', players), plugin)
+  desk.start(defaults)
+  desk.command('가나', { kind: 'move', action: { type: 'bid', amount: 583 } })
+  for (const i of [-1, 0, 1]) {
+    assert.deepEqual(recordActivity(undefined, desk.frame(i)).events, [
+      { text: '1번째 카드 · 비공개 입찰 · 1/2' },
+    ])
+  }
+})
 test('누적 전적, 친구별 승패, 연승 저지, 맞춤 시작 칩 위기 회복', () => {
   const book = freshBook()
   for (let round = 1; round <= 7; round++) {

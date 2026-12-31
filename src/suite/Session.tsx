@@ -1,11 +1,13 @@
 import { Component, useState, useEffect, useRef, type ReactNode } from 'react'
-import { History, Smile, Users, LayoutGrid } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { History, Smile, Users, LayoutGrid, List, ChevronDown } from 'lucide-react'
 import { routeHash, type PlayProps, type PracticeConfig } from '../app/routes'
 import { audio } from '../audio'
 import { Dialog } from '../ui/Dialog'
 import { portraits } from '../profile/images'
 import { catalog, ruleOptions } from './catalog'
-import type { Desk, Frame, Listeners } from './desk'
+import type { Desk, Listeners } from './desk'
+import { recordActivity, type Activity } from './activity'
 import { loadGame } from './load'
 import { online } from './network'
 import { practice } from './practice'
@@ -15,8 +17,13 @@ import Records from './Records'
 import { Outcome } from './Outcome'
 import '../match/match.css'
 
-type Props = PlayProps & { game: PluginId; config?: PracticeConfig; onGame: (id: PluginId) => void }
-type Panel = 'emote' | 'history' | 'invite' | 'return' | 'summary'
+type Props = PlayProps & {
+  game: PluginId
+  config?: PracticeConfig
+  onGame: (id: PluginId) => void
+  toolbar: HTMLElement | null
+}
+type Panel = 'emote' | 'history' | 'invite' | 'return' | 'summary' | 'activity'
 export class Guard extends Component<{ children: ReactNode; exit: () => void }, { broken: boolean }> {
   state = { broken: false }
   static getDerivedStateFromError() {
@@ -49,9 +56,10 @@ const phrases = {
   rabbit: '두근두근 깡총!',
   frog: '개굴! 대박!',
 }
-function Room({ game, entry, profile, config, edit, exit, onGame, help, close }: Props) {
+function Room({ game, entry, profile, config, edit, exit, onGame, help, close, toolbar }: Props) {
   const desk = useRef<Desk | null>(null)
-  const [frame, update] = useState<Frame>()
+  const [activity, update] = useState<Activity>()
+  const frame = activity?.frame
   const [plugin, select] = useState<AnyPlugin>()
   const [error, fail] = useState('')
   const [notice, notify] = useState('')
@@ -78,7 +86,7 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close }:
     let stopped = false
     const events: Listeners = {
       publish: (f) => {
-        if (!stopped) update(f)
+        if (!stopped) update((prev) => recordActivity(prev, f))
       },
       error: fail,
       alert: notify,
@@ -161,52 +169,76 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close }:
   const disabled = observer || !!frame.pause
   const name = catalog[id].name
   const speaker = bubble && frame.players[bubble.seat]
+  const eventLine = ({ seat, text }: Activity['events'][number]) => {
+    const player = seat === undefined ? undefined : frame.players[seat]
+    return (
+      <>
+        {player && (
+          <>
+            <img src={portraits[player.avatar]} alt="" />
+            <b>{seat === frame.seat ? '나' : player.name}</b>
+          </>
+        )}
+        <span>{text}</span>
+      </>
+    )
+  }
   return (
     <div className="suite-session">
       {active ? (
         <>
-          <div className="suite-tools">
-            <strong>
-              {observer ? '관전 · ' : ''}
-              {name} <span>#{active.round}</span>
-            </strong>
-            {entry && (
-              <button aria-label="초대" onClick={() => open('invite')}>
-                <Users />
-                {frame.players.length}
-                {frame.watching ? ' + ' + frame.watching : ''}
-              </button>
+          {toolbar &&
+            createPortal(
+              <div className="suite-tools">
+                <strong>
+                  {observer ? '관전 · ' : ''}
+                  <span>R{active.round}</span>
+                </strong>
+                <button
+                  className="suite-live"
+                  aria-label="이번 라운드 진행 기록"
+                  title="이번 라운드 진행 기록"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  onClick={() => open('activity')}
+                >
+                  <List />
+                  <span className="suite-event" key={frame.step}>
+                    {activity.events[0] && eventLine(activity.events[0])}
+                  </span>
+                  <ChevronDown />
+                </button>
+                {entry && (
+                  <button aria-label="초대" onClick={() => open('invite')}>
+                    <Users />
+                    {frame.players.length}
+                    {frame.watching ? ' + ' + frame.watching : ''}
+                  </button>
+                )}
+                {host && (
+                  <button onClick={() => open('return')} aria-label="대기실로">
+                    <LayoutGrid />
+                    <span>게임 변경</span>
+                  </button>
+                )}
+                {!observer && !classic && (
+                  <button onClick={() => open('emote')} aria-label="리액션 보내기">
+                    <Smile />
+                  </button>
+                )}
+                {(!classic || observer) && (
+                  <button onClick={() => open('history')} aria-label="기록 보기">
+                    <History />
+                  </button>
+                )}
+                {result && (
+                  <button className="suite-advance" onClick={() => open('summary')}>
+                    결산
+                  </button>
+                )}
+              </div>,
+              toolbar,
             )}
-            {host && (
-              <button onClick={() => open('return')} aria-label="대기실로">
-                <LayoutGrid />
-                <span>게임 변경</span>
-              </button>
-            )}
-            {!observer && !classic && (
-              <button onClick={() => open('emote')} aria-label="리액션 보내기">
-                <Smile />
-              </button>
-            )}
-            {(!classic || observer) && (
-              <button onClick={() => open('history')} aria-label="기록 보기">
-                <History />
-              </button>
-            )}
-            {classic && !entry && !result && (
-              <span className="suite-training">
-                {frame.players.length === 1
-                  ? '딜러와 대결'
-                  : 'AI 상대 ' + (frame.players.length - 1) + '명'}{' '}
-                · 시작 {frame.rules.stack.toLocaleString()}칩
-              </span>
-            )}
-            {result && (
-              <button className="suite-advance" onClick={() => open('summary')}>
-                결산
-              </button>
-            )}
-          </div>
           <div className="suite-stage">
             <Screen
               key={frame.match}
@@ -217,7 +249,14 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close }:
               send={(action) => {
                 if (!disabled) api.command({ kind: 'move', action })
               }}
-              tools={{ next, open, edit, bubble: seatBubble, online: !!entry }}
+              tools={{
+                next,
+                summary: () => open('summary'),
+                open,
+                edit,
+                bubble: seatBubble,
+                online: !!entry,
+              }}
             />
           </div>
           <Outcome
@@ -268,6 +307,16 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close }:
         </Dialog>
       )}
       {panel === 'history' && <Records close={dismiss} match={frame.match} />}
+      {panel === 'activity' && active && (
+        <Dialog title={active.round + '라운드 진행 기록'} close={dismiss}>
+          <small>최근 60개까지 최신순으로 표시합니다.</small>
+          {activity.events.map((event, i) => (
+            <div className="suite-event" key={activity.events.length - i}>
+              {eventLine(event)}
+            </div>
+          ))}
+        </Dialog>
+      )}
       {panel === 'emote' && (
         <Dialog title="리액션" close={dismiss}>
           <div className="emotes">
