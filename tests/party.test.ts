@@ -4,6 +4,7 @@ import { defaults } from '../src/suite/types'
 import { bot, create, move, tick, engines } from '../src/games/party/engine'
 import { JOKER, face } from '../src/games/party/cards'
 import { combo, beats, hint } from '../src/games/party/bigtwo'
+import { refreshSpeed } from '../src/games/party/speed'
 import { project, type State, type Action } from '../src/games/party/model'
 
 function tryPlay(s: State, seat: number, a: Action) {
@@ -155,13 +156,17 @@ test('Speed allows both seats, wraps A↔K, rejects stale targets, permits flips
   s.table = [40, 8]
   s.hands = [[44], [45, 0]]
   s.stocks = [[], [16]]
+  s.deck = [41, 9]
+  // Recompute the flag derived from the random deal after replacing the cards.
+  refreshSpeed(s)
+  assert.equal(s.stalled, false)
   assert.equal(move(s, 0, { type: 'flip' }), s)
   s = tryPlay(s, 1, { type: 'play', cards: [45], target: 40 })
   assert.equal(move(s, 0, { type: 'play', cards: [44], target: 40 }), s)
   assert.equal(s.stalled, true)
-  s.deck = [40, 9]
   s = tryPlay(s, 0, { type: 'flip' })
-  s = tryPlay(s, 0, { type: 'play', cards: [44], target: 40 })
+  assert.equal(s.stalled, false)
+  s = tryPlay(s, 0, { type: 'play', cards: [44], target: 41 })
   assert.deepEqual(s.result?.winners, [0])
 })
 
