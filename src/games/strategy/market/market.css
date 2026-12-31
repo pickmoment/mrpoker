@@ -3,7 +3,7 @@
 }
 .market-table .orig-inner {
   --size: min(14.4cqw, max(38px, 15cqh), 106px);
-  gap: clamp(9px, 2.2cqh, 18px);
+  gap: clamp(7px, 1.55cqh, 16px);
   padding-block: min(7cqh, 50px);
 }
 .market-table .orig-title {
@@ -17,13 +17,13 @@
   width: min(100%, 740px);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(4px, 0.9cqw, 12px);
+  gap: var(--pile-gap);
   font: 750 clamp(12px, 2.2cqh, 17px)/1.2 var(--type);
 }
 .market-board > div {
   --trend: #aed8d0;
   display: grid;
-  gap: clamp(3px, 1cqh, 9px);
+  gap: clamp(3px, 0.7cqh, 8px);
   padding: clamp(6px, 1.5cqh, 14px) 0 0;
   border-radius: 14px;
   background: linear-gradient(#102f35, #0d2027);
@@ -57,7 +57,7 @@
 }
 .market-board svg {
   width: 86%;
-  height: clamp(18px, 5.5cqh, 46px);
+  height: clamp(18px, 4.5cqh, 46px);
   margin: auto;
 }
 .market-board span,
@@ -106,8 +106,28 @@
 }
 .market-table .orig-buttons button {
   flex-direction: column;
+  min-width: 0;
   gap: 2px;
   max-width: 185px;
+}
+@container (max-height: 515px) {
+  .market-board > div {
+    gap: 2px;
+    padding-top: 4px;
+  }
+  .market-board svg {
+    height: 14px;
+  }
+  .market-board b:last-child {
+    padding: 3px 0;
+  }
+  .market-balance {
+    padding-block: 4px;
+  }
+  .market-status {
+    gap: 1px;
+    font-size: 14px;
+  }
 }
 .market-table .orig-buttons .market-pump {
   background: linear-gradient(#58edc3, #21bb8a);
@@ -179,7 +199,7 @@
   .market-table .orig-peers {
     grid-column: 1/-1;
   }
-  .market-board {
+  .market-floor {
     grid-row: 2/5;
   }
   .market-reveal {

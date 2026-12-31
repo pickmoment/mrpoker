@@ -1,4 +1,4 @@
-import { Component, useState, useEffect, useRef, type ReactNode } from 'react'
+import { Component, useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { History, Smile, Users, LayoutGrid, List, ChevronDown } from 'lucide-react'
 import { routeHash, type PlayProps, type PracticeConfig } from '../app/routes'
@@ -55,6 +55,45 @@ const phrases = {
   panda: '대나무 걸고 승부!',
   rabbit: '두근두근 깡총!',
   frog: '개굴! 대박!',
+}
+// Keep quick consecutive public actions readable without delaying the table or its controls.
+function LiveLine({
+  activity,
+  render,
+}: {
+  activity: Activity
+  render: (event: Activity['events'][number]) => ReactNode
+}) {
+  const { frame, action, events } = activity
+  const [queue, setQueue] = useState<{ event: NonNullable<Activity['action']>; step: number }[]>([])
+  const timed = frame.game === 'speed' || frame.game === 'bluff'
+  useLayoutEffect(() => {
+    if (!action || timed || document.hidden) return
+    setQueue((items) => {
+      if (items.at(-1)?.step === frame.step) return items
+      // If a burst arrives, finish the current line and keep the most recent moves.
+      const pending = items.length >= 4 ? [items[0], ...items.slice(-2)] : items
+      return [...pending, { event: action, step: frame.step }]
+    })
+  }, [action, timed, frame.step])
+  const current = queue[0]
+  useEffect(() => {
+    if (!current) return
+    const id = window.setTimeout(() => setQueue((items) => items.slice(1)), 1050)
+    return () => window.clearTimeout(id)
+  }, [current])
+  const event = current?.event ?? events[0]
+  if (!event) return null
+  return (
+    <span
+      className="suite-event"
+      data-actor={event.seat !== undefined}
+      key={current?.step ?? frame.step}
+    >
+      {render(event)}
+      {queue.length > 1 && <small>+{queue.length - 1}</small>}
+    </span>
+  )
 }
 function Room({ game, entry, profile, config, edit, exit, onGame, help, close, toolbar }: Props) {
   const desk = useRef<Desk | null>(null)
@@ -203,9 +242,11 @@ function Room({ game, entry, profile, config, edit, exit, onGame, help, close, t
                   onClick={() => open('activity')}
                 >
                   <List />
-                  <span className="suite-event" key={frame.step}>
-                    {activity.events[0] && eventLine(activity.events[0])}
-                  </span>
+                  <LiveLine
+                    key={frame.match + '-' + active.round}
+                    activity={activity}
+                    render={eventLine}
+                  />
                   <ChevronDown />
                 </button>
                 {entry && (

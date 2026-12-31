@@ -41,6 +41,24 @@ export function practice(
   desk.start(rules)
   publish()
   let botAt = Date.now() + 1000
+  const floorGame = ['market', 'collapse', 'kingmaker'].includes(plugin.id)
+  const sequential =
+    floorGame ||
+    ['indian', 'blackjack', 'holdem', 'seven', 'badugi', 'onecard', 'bigtwo', 'bomb'].includes(
+      plugin.id,
+    )
+  function scheduleBot() {
+    // Keep timed decisions and simultaneous games at their original pace.
+    const wait = floorGame
+      ? 1550
+      : sequential
+        ? 1120
+        : plugin.id === 'speed'
+          ? 800
+          : 550 + Math.random() * 600
+    botAt = Date.now() + wait
+  }
+  if (sequential) scheduleBot()
   let pointer = 1
   const timer = setInterval(() => {
     if (desk.info?.result) return
@@ -56,7 +74,7 @@ export function practice(
         const action = plugin.bot(desk.data.state, i)
         if (action == null) continue
         if (desk.command(desk.data.members[i].id, { kind: 'move', action })) {
-          botAt = Date.now() + (plugin.id === 'speed' ? 800 : 550 + Math.random() * 600)
+          scheduleBot()
           publish()
           break
         }
@@ -70,11 +88,18 @@ export function practice(
     command(cmd) {
       if (cmd.kind === 'next' && desk.info?.result?.final) {
         desk.start(rules)
+        if (sequential) scheduleBot()
         publish()
-      } else safe(() => desk.command(me, cmd))
+      } else
+        safe(() => {
+          const changed = desk.command(me, cmd)
+          if (changed && sequential) scheduleBot()
+          return changed
+        })
     },
     start() {
       desk.start(rules)
+      if (sequential) scheduleBot()
       publish()
     },
     change() {},

@@ -7,6 +7,7 @@ const lengths = {
   flip: 0.28,
   check: 0.32,
   chips: 0.45,
+  unlock: 1.14,
   allin: 0.85,
   heartbeat: 0.47,
   win: 1.15,
@@ -106,6 +107,16 @@ export function renderCue(cue: Cue) {
     case 'chips':
       brush(0, 0.28, 0.22, 280, 2000, 0.32)
       chips(0.065, 7, 0.04)
+      break
+    case 'unlock':
+      // Two tumblers, the bolt, then the payout as the crest pops up.
+      knock(0, 0.45)
+      knock(0.11, 0.52)
+      ring(0.24, 0.34, 98, 0.4, 80)
+      chips(0.27, 10, 0.039)
+      chime(0.31, 587.33, 0.36)
+      chime(0.405, 880, 0.39)
+      chime(0.52, 1174.66, 0.6, 0.14)
       break
     case 'heartbeat':
       ring(0, 0.24, 62, 0.6, 64, 0.009)

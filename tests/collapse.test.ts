@@ -20,6 +20,15 @@ test('붕괴 · 탈출해도 탑 유지, 30은 안전, 봉쇄와 보험은 다�
   s = engine.move(s, 1, build)
   s = engine.move(s, 2, build)
   s = engine.move(s, 0, escape)
+  assert.deepEqual(engine.project(s, -1).plays.at(-1), {
+    kind: 'escape',
+    actor: 0,
+    stage: 4,
+    card: null,
+    before: 21,
+    after: 21,
+    points: 16,
+  })
   assert.equal(s.height, 21)
   assert.deepEqual(
     s.players.map((p) => p.points),
@@ -35,8 +44,13 @@ test('붕괴 · 탈출해도 탑 유지, 30은 안전, 봉쇄와 보험은 다�
   assert.equal(s.height, 23)
   assert.equal(s.locked, false)
   assert.equal(s.players[1].escaped, true)
+  assert.equal(s.plays.at(-1)?.bank, 19)
   s = engine.move(s, 2, build)
   assert.equal(s.height, 32)
+  const last = engine.project(s, -1).plays.at(-1)
+  assert.ok(last?.kind === 'build' && last.bust)
+  assert.equal(last.points, 0)
+  assert.deepEqual([last.actor, last.before, last.after], [2, 23, 32])
   assert.equal(s.players[2].insured, false)
   assert.deepEqual(engine.info(s).result?.scores, [16, 19, 0])
   assert.equal(engine.move(s, 2, escape), s)
@@ -47,6 +61,7 @@ test('붕괴 · 탈출해도 탑 유지, 30은 안전, 봉쇄와 보험은 다�
   )
   assert.equal(next.turn, 1)
   assert.equal(next.height, 0)
+  assert.deepEqual(next.plays, [])
 })
 
 test('붕괴 · 도박은 손패를 보존하고 ♦ 4배, 실패 시 기존 보험만 한 번 적용', () => {
@@ -61,6 +76,12 @@ test('붕괴 · 도박은 손패를 보존하고 ♦ 4배, 실패 시 기존 보
   s = engine.move(s, 0, gamble)
   assert.equal(s.height, 21)
   assert.equal(s.players[0].points, 41)
+  const play = engine.project(s, -1).plays.at(-1)
+  assert.ok(play?.kind === 'gamble' && !play.bust)
+  assert.deepEqual(
+    [play.actor, play.before, play.after, play.points, play.card],
+    [0, 12, 21, 36, card('D', 9)],
+  )
   assert.equal(s.hands[0].length, 1)
   s = engine.move(s, 1, build)
   assert.equal(engine.move(s, 0, gamble), s)

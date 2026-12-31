@@ -4,7 +4,7 @@
 .km .orig-inner {
   width: min(86%, 960px);
   padding: 7cqh 0;
-  gap: clamp(10px, 2cqh, 22px);
+  gap: clamp(7px, 1.55cqh, 16px);
   --size: clamp(46px, min(15cqw, 15cqh), 120px);
 }
 .km .orig-peers > div {
@@ -45,7 +45,7 @@
 .km-realms {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(5px, 1.3cqw, 16px);
+  gap: var(--pile-gap);
   width: min(100%, 770px);
 }
 .km-realm {
@@ -113,6 +113,7 @@
 }
 .km-realm small {
   display: flex;
+  white-space: nowrap;
   gap: 3px;
   align-items: center;
   background: #0004;
@@ -184,15 +185,38 @@
     --size: min(8cqw, 23cqh);
   }
   .km .orig-peers,
-  .km-plots,
   .km .orig-call {
     grid-column: 1 / -1;
   }
-  .km-realms {
+  .km-floor {
     grid-column: 1;
-    grid-row: 2 / span 3;
+    grid-row: 2 / span 4;
   }
   .km .orig-note {
     grid-column: 2;
+  }
+}
+@container (max-width: 400px) {
+  .km-realm small {
+    gap: 2px;
+    padding-inline: 2px;
+    font-size: 11px;
+  }
+  .km-realm small svg {
+    width: 11px;
+  }
+}
+@container (max-height: 515px) {
+  .km-realm {
+    padding-block: 5px;
+  }
+  .km-realm strong {
+    font-size: 24px;
+  }
+  .km-info b {
+    padding: 3px 6px;
+  }
+  .km .orig-row {
+    margin-top: 0;
   }
 }

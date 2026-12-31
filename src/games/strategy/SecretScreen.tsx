@@ -5,6 +5,7 @@ import { SUITS } from '../blackjack/engine/types'
 import { Row, Peers, Table, type Props } from '../originals/common'
 import { cardText, rankText, type Card } from '../originals/shared'
 import { beats, rounds, symbol, type Reveal, type vault, type View } from './simultaneous'
+import { VaultReveal } from './VaultReveal'
 
 type Game = Props<typeof vault>
 function explanation(entry: Reveal, i: number) {
@@ -144,6 +145,7 @@ function Exchange({
   profiles,
   send,
   disabled,
+  tools,
   openLog,
 }: Game & { openLog: () => void }) {
   const [picked, pick] = useState<number>()
@@ -153,6 +155,7 @@ function Exchange({
   const entry = v.revealing ? v.log.at(-1) : undefined
   const canPick = !disabled && !entry && seat >= 0 && !v.submitted[seat]
   const end = !!entry && v.round === rounds[v.mode]
+  if (vaultMode && entry) return <VaultReveal {...{ entry, profiles, seat, view: v, openLog, tools }} />
   return (
     <div className="secret-table">
       <Table

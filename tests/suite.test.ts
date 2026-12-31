@@ -125,6 +125,8 @@ test('홀덤 진행 기록은 베팅을 마친 행동과 새 단계를 함께 �
   activity = recordActivity(activity, desk.frame(0))
   desk.command('다라', { kind: 'move', action: { type: 'check' } })
   activity = recordActivity(activity, desk.frame(0))
+  assert.deepEqual(activity.action, { seat: 1, text: '체크' })
+  assert.equal(recordActivity(activity, desk.frame(0)).action, activity.action)
   assert.deepEqual(activity.events, [
     { text: '플랍 · 베팅' },
     { seat: 1, text: '체크' },
@@ -140,8 +142,11 @@ test('비공개 입찰은 본인과 관전자 모두 진행 기록에 금액을 
   }))
   const desk = new Host(fresh('auction', players), plugin)
   desk.start(defaults)
+  const before = recordActivity(undefined, desk.frame(-1))
   desk.command('가나', { kind: 'move', action: { type: 'bid', amount: 583 } })
   for (const i of [-1, 0, 1]) {
+    assert.deepEqual(recordActivity(before, desk.frame(i)).action, { seat: 0, text: '입찰 완료 · 1/2' })
+    assert.equal(recordActivity(undefined, desk.frame(i)).action, undefined)
     assert.deepEqual(recordActivity(undefined, desk.frame(i)).events, [
       { text: '1번째 카드 · 비공개 입찰 · 1/2' },
     ])

@@ -38,7 +38,19 @@ export interface View extends Board {
 }
 type Action = { type: 'submit'; index: number; round: number }
 export const rounds = { vault: 12, predator: 8 }
+export const spotlightMs = 1750
+export const overviewMs = 1550
+const openingTime = (cards: Card[]) => new Set(cards.map((c) => c.suit)).size * spotlightMs
 export const symbol = { S: '♠', H: '♥', D: '♦', C: '♣' }
+
+// Only settled cards carry gains. The new safe's reward belongs to the next exchange.
+export function vaultResults(entry: Reveal) {
+  return entry.safes.map(({ target, reward }) => {
+    const bids = entry.cards.flatMap((c, i) => (c.suit === target.suit ? [i] : []))
+    const winner = bids.find((i) => entry.gains[i] > 0)
+    return { target, reward, bids, winner }
+  })
+}
 
 export function beats(a: Card, b: Card) {
   const step = (SUITS.indexOf(b.suit) - SUITS.indexOf(a.suit) + 4) % 4
@@ -72,7 +84,7 @@ function reveal(s: State): State {
     safes,
     scores: s.scores.map((x, i) => x + gains[i]),
     log: [...s.log, { cards, gains, safes: s.safes }],
-    revealUntil: Date.now() + 2800,
+    revealUntil: Date.now() + (s.mode === 'vault' ? openingTime(cards) + overviewMs : 2800),
   }
 }
 
@@ -169,11 +181,17 @@ function game(mode: Mode): Engine<State, View, Action> {
           round,
           label: '비밀 제출 · ' + s.picks.filter((x) => x !== null).length + '/' + scores.length,
         }
-      const label = s.log.at(-1)!.cards.map(cardText).join(' · ')
+      const cards = s.log.at(-1)!.cards
+      const label = mode === 'vault' ? '금고별 승자 공개' : cards.map(cardText).join(' · ')
       if (round < rounds[mode]) return { round, label }
       const detail =
         round + '회 대결 · ' + (mode === 'vault' ? '금고에서 꺼낸 카드' : '상대를 이긴 횟수') + ' 합계'
-      return { round, label, result: { scores, winners: leaders(scores), final: true, detail } }
+      const revealMs = mode === 'vault' ? openingTime(cards) : undefined
+      return {
+        round,
+        label,
+        result: { scores, winners: leaders(scores), final: true, detail, revealMs },
+      }
     },
     next: noNext,
   }

@@ -52,6 +52,7 @@ function cue(f: Frame, first: boolean) {
   if (['holdem', 'seven', 'badugi', 'auction', 'duel', 'survival'].includes(game)) return
   if (game === 'vault' || game === 'predator') {
     const v = view as SecretView
+    if (game === 'vault' && v.revealing) return // Each opened safe has its own cue.
     audio.play(v.revealing ? 'flip' : v.submitted.some(Boolean) ? 'check' : 'deal')
     return
   }
@@ -123,7 +124,8 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
       cue(frame, first)
       return
     }
-    audio.play('flip')
+    const openings = game === 'vault' ? (info!.result?.revealMs ?? 0) : 0
+    if (!openings) audio.play('flip')
     if (watching) return
     if (out) {
       const t = setTimeout(() => revealRef.current(), 1850)
@@ -135,10 +137,10 @@ export function Outcome({ frame, online, shown, reveal, dismiss, advance, exit, 
       const v = verdict(frame, seat)
       audio.play(v)
       show(v === 'win')
-    }, 380)
+    }, openings + 380)
     const modal = setTimeout(
       () => revealRef.current(),
-      secret || game === 'market' || game === 'kingmaker' ? 3400 : 1850,
+      openings + (secret || game === 'market' || game === 'kingmaker' ? 3400 : 1850),
     )
     return () => {
       clearTimeout(win)

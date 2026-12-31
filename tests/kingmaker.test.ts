@@ -34,6 +34,8 @@ test('kingmaker conceals hands, loyalties and secret effects from peers, viewers
   assert.deepEqual(watch.hand, [])
   assert.deepEqual(watch.loyal, [null, null, null, null])
   assert.deepEqual(watch.plots, [{ actor: 0, target: 'H', card: null }])
+  assert.deepEqual(watch.plays, [{ kind: 'plot', stage: 1, actor: 0, target: 'H', card: null }])
+  assert.deepEqual(engine.project(played, 0).plays, watch.plays)
   for (const seat of [-1, 1, 2, 3]) {
     assert.deepEqual(engine.project(played, seat), engine.project(alternate, seat))
   }
@@ -74,10 +76,26 @@ test('kingmaker resolves the four-player coup, then rotates first seat with tota
   assert.deepEqual(engine.info(s).result?.winners, [0, 2])
   assert.deepEqual(engine.project(s, -1).loyal, s.loyal)
   assert.deepEqual(engine.project(s, -1).plots, s.plots)
+  const plays = engine.project(s, -1).plays
+  assert.equal(plays.length, 20)
+  assert.deepEqual(
+    plays.filter((p) => p.kind === 'plot'),
+    s.plots.map((p) => ({ ...p, kind: 'plot', stage: 3 })),
+  )
+  assert.deepEqual(plays[2], {
+    kind: 'attack',
+    stage: 1,
+    actor: 2,
+    target: 'S',
+    card: card('C', 7),
+    before: 8,
+    after: 1,
+  })
   const next = engine.next(s)
   assert.equal(next.turn, 1)
   assert.equal(next.round, 2)
   assert.deepEqual(next.plots, [])
+  assert.deepEqual(next.plays, [])
   assert.deepEqual(next.scores, s.gains)
   assert.deepEqual(next.power, { S: 0, H: 0, D: 0, C: 0 })
 })

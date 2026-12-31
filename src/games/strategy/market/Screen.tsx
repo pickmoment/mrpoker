@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LockKeyhole } from 'lucide-react'
 import { Dialog } from '../../../ui/Dialog'
+import { PlayPiles } from '../PlayPiles'
 import { SUITS } from '../../blackjack/engine/types'
 import { Peers, Row, Table, type Props } from '../../originals/common'
 import { cardText } from '../../originals/shared'
@@ -117,15 +118,12 @@ function Sell({
   )
 }
 export function Screen(props: Game) {
-  return <Exchange key={props.view.round} {...props} />
-}
-function Exchange(props: Game) {
   const { view: v, seat, send, disabled, profiles } = props
   const me = v.accounts[seat]
   const last = v.round === 6
-  const [picked, pick] = useState(-1)
+  const [picked, pick] = useState<{ round: number; index: number }>()
   const [selling, sell] = useState(false)
-  const index = last ? 0 : v.turn === seat ? picked : -1
+  const index = last ? 0 : v.turn === seat && picked?.round === v.round ? picked.index : -1
   const card = v.hand[index]
   const active = me && !v.done && (last ? !v.submitted[seat] : seat === v.turn)
   const locked = !active || !card || disabled
@@ -157,6 +155,7 @@ function Exchange(props: Game) {
           <Peers
             profiles={profiles}
             seat={seat}
+            actor={v.lastActor}
             submitted={last && !v.done ? v.submitted : undefined}
             details={v.accounts.map((a, i) =>
               v.done ? (
@@ -223,7 +222,10 @@ function Exchange(props: Game) {
           )
         }
       >
-        <Board v={v} seat={seat} selected={index} />
+        <div className="market-floor">
+          <Board v={v} seat={seat} selected={index} />
+          <PlayPiles game="market" names={names} profiles={profiles} seat={seat} plays={v.plays} />
+        </div>
         {v.done ? (
           <div className="market-reveal">
             <div>
@@ -267,7 +269,9 @@ function Exchange(props: Game) {
               <Row
                 cards={v.hand}
                 selected={[index]}
-                pick={active && !disabled && !last ? pick : undefined}
+                pick={
+                  active && !disabled && !last ? (index) => pick({ index, round: v.round }) : undefined
+                }
               />
             )}
           </>
@@ -288,6 +292,10 @@ export function Help() {
       </p>
       <b>1~5라운드 · 한 장으로 한 번 거래</b>
       <p>매 라운드 첫 사람이 한 자리씩 바뀝니다. 내 차례에 행동 카드를 한 장 고르세요.</p>
+      <p>
+        종목 아래에 최근 행동이 쌓입니다. 금색 테두리가 방금 나온 패입니다. 패를 누르면 해당 종목의 전체
+        거래를 확인할 수 있어요. 매도는 버린 카드의 무늬와 관계없이 판 종목에 쌓입니다.
+      </p>
       <dl>
         <dt>매수</dt>
         <dd>현재가를 내고 카드를 같은 무늬의 공개 주식 1주로 바꿉니다.</dd>

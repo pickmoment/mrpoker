@@ -48,19 +48,25 @@ export function Peers({
   profiles,
   seat,
   submitted,
+  actor,
   details,
   alert,
 }: {
   profiles: Profile[]
   seat: number
   submitted?: boolean[]
+  actor?: number
   details: ReactNode[]
   alert?: number[]
 }) {
   return (
     <div className="orig-peers">
       {profiles.map((p, i) => (
-        <div key={i} className={alert?.includes(i) ? 'orig-alert' : seat === i ? 'orig-self' : ''}>
+        <div
+          key={i}
+          data-acted={i === actor || undefined}
+          className={alert?.includes(i) ? 'orig-alert' : seat === i ? 'orig-self' : ''}
+        >
           <img alt="" src={portraits[p.avatar]} />
           <div>
             <b title={p.name}>{p.name}</b>

@@ -1,4 +1,5 @@
 import { SUITS } from '../../blackjack/engine/types'
+import type { Play } from '../plays'
 import {
   cardText,
   deck,
@@ -22,6 +23,7 @@ interface PublicState {
   round: number
   turn: number
   played: number
+  plays: Play[]
   lastActor: number
   label: string
   power: Power
@@ -46,6 +48,7 @@ function deal(round: number, scores: number[]): State {
     round,
     turn: (round - 1) % scores.length,
     played: 0,
+    plays: [],
     lastActor: -1,
     label: '비밀 충성 카드 배정',
     power: { S: 0, H: 0, D: 0, C: 0 },
@@ -85,6 +88,17 @@ function play(state: State, seat: number, action: Action): State {
   const hands = state.hands.map((h, i) => (seat === i ? h.filter((_, n) => index !== n) : h))
   const done = played === hands.length * handSize
   if (!secret) power[target] += effect(card, target)
+  const base = { actor: seat, target, stage: Math.ceil(played / hands.length) }
+  const play: Play = secret
+    ? { ...base, kind: 'plot', card: null }
+    : {
+        ...base,
+        kind: card.suit === target ? 'support' : 'attack',
+        card,
+        before: state.power[target],
+        after: power[target],
+      }
+  const plays = [...(state.plays ?? []), play]
   if (done) for (const p of plots) power[p.target] += effect(p.card, p.target)
   const gains = done ? state.loyal.map((c) => [5, 3, 1, 0][placement(power, c.suit) - 1]) : state.gains
   const label =
@@ -96,6 +110,11 @@ function play(state: State, seat: number, action: Action): State {
     plots,
     power,
     played,
+    plays: done
+      ? plays.map((p) =>
+          p.kind === 'plot' ? { ...p, card: plots.find((plot) => plot.actor === p.actor)!.card } : p,
+        )
+      : plays,
     gains,
     label,
     turn: done ? -1 : (seat + 1) % hands.length,

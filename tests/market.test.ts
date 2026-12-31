@@ -32,6 +32,19 @@ test('암시장 · 비밀 보유 자산과 손패를 분리하고 공개 매수�
   assert.equal(raised.round, 2)
   const ready = { ...raised, turn: 0 }
   const one = game.move(ready, 0, sell)
+  assert.deepEqual(game.project(one, -1).plays.at(-1), {
+    actor: 0,
+    stage: 2,
+    kind: 'sell',
+    target: 'D',
+    card: c('C', 8),
+    price: 10,
+    sold: [c('D', 3)],
+  })
+  assert.deepEqual(
+    raised.plays.map((p) => p.kind),
+    ['buy', 'pump', 'pump'],
+  )
   assert.deepEqual(one.accounts[0], { cash: 20, secret: s.accounts[0].secret, open: [] })
   const both = game.move(ready, 0, { ...sell, count: 2 })
   assert.deepEqual(both.accounts[0], { cash: 30, secret: [c('H', 7)], open: [] })
@@ -88,7 +101,20 @@ test('암시장 · 마감 주문은 비공개, 모든 등락 합산 후 가격 �
   for (const seat of [1, 2, -1]) {
     assert.deepEqual(game.project(first, seat), game.project(game.move(s, 0, dump), seat))
   }
-  const result = game.move(game.move(first, 1, dump), 2, dump)
+  const second = game.move(first, 1, dump)
+  for (const seat of [-1, 0, 1, 2]) assert.deepEqual(game.project(second, seat).plays, [])
+  const result = game.move(second, 2, dump)
+  assert.deepEqual(
+    game.project(result, -1).plays,
+    s.hands.map(([card], actor) => ({
+      kind: 'close',
+      stage: 6,
+      actor,
+      card,
+      target: 'S',
+      change: actor === 0 ? 3 : -3,
+    })),
+  )
   assert.equal(result.prices.S, 8)
   assert.equal(game.move(game.move(game.move(s, 1, dump), 2, dump), 0, pump).prices.S, 8)
   assert.deepEqual(game.info(result).result?.scores, [28, 28, 25])

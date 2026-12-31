@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Dices, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { Peers, Row, Table, useCue, type Props } from '../../originals/common'
 import { seats } from '../../originals/shared'
+import { PlayPiles } from '../PlayPiles'
 import { earned, engine, gambleOdds, LIMIT, preview, ROUNDS, solo } from './engine'
 import './collapse.css'
 
@@ -66,6 +67,7 @@ function Round({ view: v, profiles, seat, disabled, send }: Props<typeof engine>
   const peers = (
     <Peers
       seat={seat}
+      actor={v.lastActor}
       profiles={profiles}
       submitted={v.players.map((p) => p.escaped)}
       details={v.players.map((p, i) => (
@@ -128,11 +130,7 @@ function Round({ view: v, profiles, seat, disabled, send }: Props<typeof engine>
             <span>{busted ? '탈출 · 보험만 정산' : '여유 ' + (LIMIT - v.height) + '칸'}</span>
           </div>
         </div>
-        <div className="cl-log" aria-live="polite">
-          {v.lastActor < 0
-            ? '30을 넘기면 탈출 전 점수를 잃어요'
-            : profiles[v.lastActor].name + ' · ' + v.lastAction}
-        </div>
+        <PlayPiles game="collapse" plays={v.plays} profiles={profiles} seat={seat} />
         {done ? (
           <div className="orig-call">
             {busted ? '붕괴' : '전원 탈출'}
@@ -197,6 +195,10 @@ export function Help() {
         1위가 우승합니다. 동점이면 공동 우승입니다.
       </p>
       <b>건설 · 카드 한 장 선택</b>
+      <p>
+        탑 아래에서 최근 행동을 왼쪽부터 확인하세요. 금색 테두리는 직전 행동입니다. 누르면 전체 기록과
+        탑 높이, 개인 득점이 보입니다.
+      </p>
       <p>카드 숫자만큼 탑이 높아지고 본인만 점수를 얻습니다. A는 1, J·Q·K는 11·12·13입니다.</p>
       <p>
         ♠ 다음 상대는 한 차례 탈출 금지

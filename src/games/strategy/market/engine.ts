@@ -1,4 +1,5 @@
 import { SUITS } from '../../blackjack/engine/types'
+import type { Play } from '../plays'
 import {
   cardText,
   deck,
@@ -28,6 +29,7 @@ interface Market {
   hands: Card[][]
   prices: Prices
   history: Prices[]
+  plays: Play[]
   closing: (number | null)[]
   lastActor: number
   label: string
@@ -77,6 +79,17 @@ function closeMarket(s: Market, seat: number, change: number): Market {
     ...s,
     prices,
     history: [...s.history, prices],
+    plays: [
+      ...(s.plays ?? []),
+      ...s.hands.map(([card], actor): Play => ({
+        kind: 'close',
+        actor,
+        stage: s.round,
+        target: card.suit,
+        card,
+        change: closing[actor]!,
+      })),
+    ],
     closing,
     lastActor: -1,
     done: true,
@@ -94,12 +107,15 @@ function move(s: Market, seat: number, a: Action): Market {
   const me = { ...s.accounts[seat] }
   const prices = { ...s.prices }
   const price = prices[card.suit]
+  const base = { actor: seat, stage: s.round, card, target: card.suit }
+  let play: Play
   let label = cardText(card) + ' · '
   switch (a.type) {
     case 'buy':
       if (price > me.cash) return s
       me.cash -= price
       me.open = [...me.open, card]
+      play = { ...base, kind: 'buy', price }
       label += names[card.suit] + ' 1주 매수 −' + price + 'G'
       break
     case 'sell': {
@@ -111,13 +127,23 @@ function move(s: Market, seat: number, a: Action): Market {
       me.open = me.open.filter((c) => !sold.includes(c))
       me.secret = me.secret.filter((c) => !sold.includes(c))
       me.cash += revenue
-      label += sold.map(cardText).join(' ') + ' 매도 +' + revenue + 'G'
+      play = { ...base, kind: 'sell', target: a.suit, price: prices[a.suit], sold }
+      label =
+        names[a.suit] +
+        ' ' +
+        sold.length +
+        '주 매도 +' +
+        revenue +
+        'G · ' +
+        sold.map(cardText).join(' ')
       break
     }
     case 'pump':
     case 'dump':
       prices[card.suit] = limitPrice(price + change)
-      label += names[card.suit] + ' ' + price + ' → ' + prices[card.suit] + 'G'
+      play = { ...base, kind: a.type, before: price, after: prices[card.suit] }
+      label +=
+        names[card.suit] + (change > 0 ? ' 상승 ' : ' 하락 ') + price + ' → ' + prices[card.suit] + 'G'
       break
     default:
       return s
@@ -130,6 +156,7 @@ function move(s: Market, seat: number, a: Action): Market {
     ...s,
     prices,
     history: [...s.history, prices],
+    plays: [...(s.plays ?? []), play],
     round,
     label,
     lastActor: seat,
@@ -185,6 +212,7 @@ export const engine: Engine<Market, View, Action> = {
       turn: 0,
       prices,
       history: [prices],
+      plays: [],
       done: false,
       lastActor: -1,
       label: '시장 개장 · 전 종목 5G',

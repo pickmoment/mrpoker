@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Castle, Church, Crown, EyeOff, Landmark, ShieldPlus, Swords, Trees } from 'lucide-react'
 import { SUITS } from '../../blackjack/engine/types'
 import { Table, Peers, Row, type Props } from '../../originals/common'
+import { PlayPiles } from '../PlayPiles'
 import { cardText, type Card } from '../../originals/shared'
 import { engine, effect, handSize, names, placement, rounds, symbols } from './engine'
 
@@ -50,6 +51,7 @@ function Court({ view: v, seat, profiles, disabled, send }: Game) {
         <Peers
           profiles={profiles}
           seat={seat}
+          actor={v.lastActor}
           details={v.scores.map((n, i) => (
             <>
               {done && cardText(v.loyal[i]!) + ' +' + v.gains[i] + ' · '}
@@ -94,61 +96,68 @@ function Court({ view: v, seat, profiles, disabled, send }: Game) {
           </span>
         </div>
       )}
-      <div className="km-realms">
-        {SUITS.map((suit) => {
-          const Crest = crests[suit]
-          const rank = placement(v.power, suit)
-          const plots = v.plots.filter((p) => p.target === suit)
-          const swing = done ? plots.reduce((sum, p) => sum + effect(p.card!, suit), 0) : 0
-          const delta = active && card ? effect(card, suit) : 0
-          return (
-            <button
-              key={suit}
-              className="km-realm"
-              data-suit={suit}
-              disabled={!active}
-              aria-pressed={target === suit}
-              onClick={() => aim(suit)}
-            >
-              <Crest className="km-crest" aria-hidden />
-              <span>
-                {symbols[suit]} {names[suit]}
-              </span>
-              <strong key={v.power[suit]}>{v.power[suit]}</strong>
-              {delta ? (
-                <small data-support={delta > 0}>
-                  {delta > 0 ? '지원 ' : '공격 '}
-                  {signed(delta)}
-                </small>
-              ) : (
-                <small>
-                  {rank === 1 && (v.played > 0 || done) && <Crown size={14} />}
-                  {rank}위
-                  {!!plots.length && !done && (
-                    <>
-                      <EyeOff size={13} />
-                      {plots.length}
-                    </>
-                  )}
-                </small>
-              )}
-              {done && !!v.plots.length && (
-                <span className="km-swing">{plots.length ? '공작 ' + signed(swing) : '공작 없음'}</span>
-              )}
-            </button>
-          )
-        })}
+      <div className="km-floor">
+        <div className="km-realms">
+          {SUITS.map((suit) => {
+            const Crest = crests[suit]
+            const rank = placement(v.power, suit)
+            const plots = v.plots.filter((p) => p.target === suit)
+            const swing = done ? plots.reduce((sum, p) => sum + effect(p.card!, suit), 0) : 0
+            const delta = active && card ? effect(card, suit) : 0
+            return (
+              <button
+                key={suit}
+                className="km-realm"
+                data-suit={suit}
+                disabled={!active}
+                aria-pressed={target === suit}
+                onClick={() => aim(suit)}
+              >
+                <Crest className="km-crest" aria-hidden />
+                <span>
+                  {symbols[suit]} {names[suit]}
+                </span>
+                <strong key={v.power[suit]}>{v.power[suit]}</strong>
+                {delta ? (
+                  <small data-support={delta > 0}>
+                    {delta > 0 ? '지원 ' : '공격 '}
+                    {signed(delta)}
+                  </small>
+                ) : (
+                  <small>
+                    {rank === 1 && (v.played > 0 || done) && <Crown size={14} />}
+                    {rank}위
+                    {!!plots.length && !done && (
+                      <>
+                        <EyeOff size={13} />
+                        {plots.length}
+                      </>
+                    )}
+                  </small>
+                )}
+                {done && !!v.plots.length && (
+                  <span className="km-swing">
+                    {plots.length ? '공작 ' + signed(swing) : '공작 없음'}
+                  </span>
+                )}
+              </button>
+            )
+          })}
+        </div>
+        <PlayPiles game="kingmaker" names={names} profiles={profiles} seat={seat} plays={v.plays} />
       </div>
-      {!!v.plots.length && (
+      {v.plots.some((p) => p.card) && (
         <div className="km-plots">
-          {v.plots.map((p) => (
-            <span key={p.actor}>
-              <EyeOff size={13} />
-              <b>{p.actor === seat ? '나' : profiles[p.actor].name}</b>
-              {symbols[p.target]}
-              {p.card && ' ' + cardText(p.card) + ' (' + signed(effect(p.card, p.target)) + ')'}
-            </span>
-          ))}
+          {v.plots
+            .filter((p) => p.card)
+            .map((p) => (
+              <span key={p.actor}>
+                <EyeOff size={13} />
+                <b>{p.actor === seat ? '나' : profiles[p.actor].name}</b>
+                {symbols[p.target]}
+                {p.card && ' ' + cardText(p.card) + ' (' + signed(effect(p.card, p.target)) + ')'}
+              </span>
+            ))}
         </div>
       )}
       {done ? (
@@ -179,6 +188,10 @@ export function Help() {
         공격합니다. J는 11, Q는 12, K는 13입니다. 세력은 0 아래로도 내려갑니다.
       </p>
       <b>한 판에 한 번, 비밀 공작</b>
+      <p>
+        왕국 아래에는 그곳에 사용한 패가 쌓입니다. 금색 테두리는 직전 행동입니다. 패를 누르면 이번 판의
+        지원과 공격, 공작을 모두 볼 수 있어요.
+      </p>
       <p>
         공개 행동 대신 카드를 뒤집어 놓을 수 있어요. 누가 어느 왕국에 공작을 걸었는지만 보입니다. 모두
         다섯 장을 쓰면 공작을 동시에 뒤집고 세력에 반영해요. 예를 들어 성국의 ♥K는 +13, ♣K는 −13입니다.

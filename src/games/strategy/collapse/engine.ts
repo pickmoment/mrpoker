@@ -1,4 +1,5 @@
 import { cardText, deck, leaders, seats, type Card, type Engine } from '../../originals/shared'
+import type { TowerPlay } from '../plays'
 
 export const LIMIT = 30
 export const ROUNDS = 5
@@ -20,6 +21,7 @@ interface State {
   hands: Card[][]
   pile: Card[]
   played: Card[]
+  plays: TowerPlay[]
   lastActor: number
   lastAction: string
 }
@@ -43,6 +45,7 @@ function deal(totals: number[], round: number): State {
     hands: totals.map(() => pile.splice(-5)),
     pile,
     played: [],
+    plays: [],
     lastActor: -1,
     lastAction: '탑 건설 시작',
   }
@@ -66,10 +69,13 @@ function move(s: State, seat: number, a: Action): State {
   if (seat < 0 || seat !== s.turn || !a) return s
   const me = { ...s.players[seat] }
   const players = s.players.map((p, i) => (i === seat ? me : p))
-  const next = { ...s, players, lastActor: seat, locked: false, turn: -1 }
+  const plays = [...(s.plays ?? [])]
+  const base = { actor: seat, stage: plays.length + 1, before: s.height }
+  const next = { ...s, players, plays, lastActor: seat, locked: false, turn: -1 }
   if (a.type === 'escape') {
     if (s.locked) return s
     me.escaped = true
+    plays.push({ ...base, kind: 'escape', card: null, after: s.height, points: me.points })
     next.lastAction = '탈출 · ' + me.points + '점 확정'
   } else {
     let card: Card
@@ -86,14 +92,37 @@ function move(s: State, seat: number, a: Action): State {
     next.played = [...s.played, card]
     const effect = preview(s.height, card, a.type === 'gamble')
     next.height = effect.height
+    const bust = next.height > LIMIT
+    const auto = !bust && (next.hands[seat].length === 0 || solo(s.players))
+    const bonus = bust
+      ? undefined
+      : card.suit === 'S' && !solo(s.players)
+        ? '봉쇄'
+        : card.suit === 'H' && !me.insured
+          ? '보험'
+          : card.suit === 'D'
+            ? '점수 2배'
+            : card.suit === 'C'
+              ? '철거'
+              : undefined
+    plays.push({
+      ...base,
+      kind: a.type,
+      card,
+      after: next.height,
+      points: effect.points,
+      bust,
+      bonus,
+      bank: auto ? me.points + effect.points : undefined,
+    })
     next.lastAction = (a.type === 'gamble' ? '도박 ' : '건설 ') + cardText(card)
-    if (next.height > LIMIT) {
+    if (bust) {
       next.lastAction += ' · 탑 붕괴'
       return next
     }
     me.points += effect.points
     me.insured ||= card.suit === 'H'
-    me.escaped = next.hands[seat].length === 0 || solo(s.players)
+    me.escaped = auto
     next.locked = card.suit === 'S' && !solo(s.players)
     next.lastAction += ' · +' + effect.points + '점' + (me.escaped ? ' 확정' : '')
   }

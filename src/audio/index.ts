@@ -7,6 +7,7 @@ const pulses: Partial<Record<Cue, VibratePattern>> = {
   deal: 9,
   check: [9, 115, 8],
   chips: 14,
+  unlock: [12, 95, 14, 135, 35],
   flip: 15,
   notify: 16,
   heartbeat: [26, 150, 18],

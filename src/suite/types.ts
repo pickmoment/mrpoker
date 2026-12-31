@@ -47,7 +47,7 @@ export interface GameProps<V, A> {
 export interface RoundInfo {
   round: number // >=1
   label: string // Korean stage/event for replay
-  result?: { winners: number[]; scores: number[]; final: boolean; detail: string } // present at round end; scores higher better. shell handles next round or rematch.
+  result?: { winners: number[]; scores: number[]; final: boolean; detail: string; revealMs?: number } // Optional delay before celebrating a round with a staged reveal.
 }
 export interface Plugin<S, V, A> {
   id: PluginId
